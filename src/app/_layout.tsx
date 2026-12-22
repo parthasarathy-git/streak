@@ -52,7 +52,7 @@ function App() {
         <AnimatedSplashOverlay />
         <Stack screenOptions={{ headerShadowVisible: false }}>
           <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
-          <Stack.Screen name="new-habit" options={{ title: 'New habit', presentation: 'modal' }} />
+          <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="habit/[id]" options={{ title: '' }} />
         </Stack>
       </ThemeProvider>

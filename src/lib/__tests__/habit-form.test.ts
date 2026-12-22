@@ -1,6 +1,9 @@
 import { at } from '../streak/test-utils';
 import {
+  chainCount,
+  chainToForm,
   combineDateAndTime,
+  frequencyPhrase,
   defaultHabitForm,
   formToNewHabit,
   localDateToPickerValue,
@@ -80,5 +83,32 @@ describe('date picker conversions', () => {
     const time = new Date(2000, 0, 1, 21, 30);
     const d = combineDateAndTime('2026-01-05', time);
     expect([d.getFullYear(), d.getMonth(), d.getDate(), d.getHours(), d.getMinutes()]).toEqual([2026, 0, 5, 21, 30]);
+  });
+});
+
+describe('chain picker', () => {
+  it('maps filled links to a target', () => {
+    expect(chainToForm(7)).toEqual({ frequency: 'daily' });
+    expect(chainToForm(3)).toEqual({ frequency: 'weekly', timesPerWeek: 3 });
+    expect(chainToForm(1)).toEqual({ frequency: 'weekly', timesPerWeek: 1 });
+  });
+
+  it('reads the filled count back from the form', () => {
+    expect(chainCount(form({ frequency: 'daily' }))).toBe(7);
+    expect(chainCount(form({ frequency: 'weekly', timesPerWeek: 4 }))).toBe(4);
+  });
+
+  it('says the target in words', () => {
+    expect(frequencyPhrase(7)).toBe('every day');
+    expect(frequencyPhrase(1)).toBe('once a week');
+    expect(frequencyPhrase(2)).toBe('twice a week');
+    expect(frequencyPhrase(5)).toBe('5 days a week');
+  });
+});
+
+describe('habit names typed into the sentence', () => {
+  it('starts the saved name with a capital', () => {
+    expect(formToNewHabit(form({ name: 'read 10 pages' }), now)).toMatchObject({ habit: { name: 'Read 10 pages' } });
+    expect(formToNewHabit(form({ name: '  sugar ', type: 'quit' }), now)).toMatchObject({ habit: { name: 'Sugar' } });
   });
 });

@@ -21,8 +21,10 @@ export const defaultHabitForm: HabitForm = {
 };
 
 export function formToNewHabit(form: HabitForm, now: Moment): { ok: true; habit: NewHabit } | { ok: false; error: string } {
-  const name = form.name.trim();
-  if (!name) return { ok: false, error: 'Give your habit a name.' };
+  const trimmed = form.name.trim();
+  if (!trimmed) return { ok: false, error: 'Give your habit a name.' };
+  // Typed mid-sentence in lowercase ("I will read 10 pages"); stored as a title.
+  const name = trimmed[0].toUpperCase() + trimmed.slice(1);
   if (name.length > MAX_NAME_LENGTH) return { ok: false, error: `Keep the name to ${MAX_NAME_LENGTH} characters or fewer.` };
 
   if (form.type === 'quit') {
@@ -37,6 +39,20 @@ export function formToNewHabit(form: HabitForm, now: Moment): { ok: true; habit:
     return { ok: false, error: 'Pick 1 to 6 times a week. For 7, choose "Every day".' };
   }
   return { ok: true, habit: { type: 'build', name, target: { kind: 'weekly', timesPerWeek: n } } };
+}
+
+/** The chain picker: filling n of 7 links means n days a week; all 7 means every day. */
+export function chainToForm(filled: number): Pick<HabitForm, 'frequency'> & Partial<Pick<HabitForm, 'timesPerWeek'>> {
+  return filled >= 7 ? { frequency: 'daily' } : { frequency: 'weekly', timesPerWeek: filled };
+}
+
+export const chainCount = (form: HabitForm): number => (form.frequency === 'daily' ? 7 : form.timesPerWeek);
+
+export function frequencyPhrase(filled: number): string {
+  if (filled >= 7) return 'every day';
+  if (filled === 1) return 'once a week';
+  if (filled === 2) return 'twice a week';
+  return `${filled} days a week`;
 }
 
 /** expo-localization numbers weekdays 1 = Sunday … 7 = Saturday; the streak logic uses 0 = Sunday. */

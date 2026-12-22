@@ -1,22 +1,25 @@
-import {
-  DatePickerDialog,
-  SegmentedButton,
-  SingleChoiceSegmentedButtonRow,
-  Text as ComposeText,
-  TimePickerDialog,
-} from '@expo/ui/jetpack-compose';
+import { CircularWavyProgressIndicator, DatePickerDialog, TimePickerDialog } from '@expo/ui/jetpack-compose';
+import { size } from '@expo/ui/jetpack-compose/modifiers';
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon, type IconName } from '@/components/icons';
+import { MORPH_SPRING, MorphingCookie } from '@/components/morphing-cookie';
+import { useNow } from '@/hooks/use-now';
 import { createHabit } from '@/lib/db';
+import { formatElapsed, untilNextDay } from '@/lib/format';
 import {
+  chainCount,
+  chainToForm,
   combineDateAndTime,
   defaultHabitForm,
   formToNewHabit,
+  frequencyPhrase,
   localDateToPickerValue,
   MAX_NAME_LENGTH,
   pickerValueToLocalDate,
@@ -25,50 +28,33 @@ import {
 import { captureMoment, type LocalDate } from '@/lib/streak';
 import { M3Host, M3Text, radius, type as typeScale, usePalette } from '@/theme/m3';
 
-/** Material 3 segmented buttons (native Android). */
-function Segmented<T extends string>(props: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <M3Host matchContents={{ vertical: true }} style={styles.fullWidth}>
-      <SingleChoiceSegmentedButtonRow>
-        {props.options.map((o) => (
-          <SegmentedButton key={o.value} selected={props.value === o.value} onClick={() => props.onChange(o.value)}>
-            <SegmentedButton.Label>
-              <ComposeText>{o.label}</ComposeText>
-            </SegmentedButton.Label>
-          </SegmentedButton>
-        ))}
-      </SingleChoiceSegmentedButtonRow>
-    </M3Host>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  const c = usePalette();
-  return (
-    <View style={styles.field}>
-      <M3Text variant="labelLarge" color={c.onSurfaceVariant}>
-        {label}
-      </M3Text>
-      {children}
-    </View>
-  );
-}
+const LINK = 40;
+const RING = 168;
+const SAVE_HEIGHT = 56;
+// Material "unfold_more" (Apache 2.0): marks the verb as switchable.
+const SWAP_PATH = 'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z';
 
 const formatStart = (utc: number) =>
   new Date(utc).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
+type Phase = 'editing' | 'saving' | 'linked';
+
+/**
+ * New habit as a pledge: one sentence with blanks to fill. "I will / read 10 pages / 3 days a week".
+ * Build habits set how often by filling links of a 7-link chain.
+ */
 export default function NewHabitScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const c = usePalette();
   const insets = useSafeAreaInsets();
+  const [now] = useNow();
 
   const [form, setForm] = useState<HabitForm>(defaultHabitForm);
   const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
   const [focused, setFocused] = useState(false);
-  // Quit start picker: first a date dialog, then a time dialog.
-  // `initial` is the moment the pickers open on, captured when they're opened (render must stay pure).
+  const [phase, setPhase] = useState<Phase>('editing');
+  // `initial` is captured when the pickers open, so render stays pure.
   const [picker, setPicker] = useState<{ step: 'date'; initial: number } | { step: 'time'; initial: number; date: LocalDate } | null>(null);
 
   const update = (patch: Partial<HabitForm>) => {
@@ -76,116 +62,148 @@ export default function NewHabitScreen() {
     setError(null);
   };
 
+  const isBuild = form.type === 'build';
+  const filled = chainCount(form);
+  const quitStartUtc = form.quitStart === 'now' ? null : form.quitStart;
+  const openPicker = () => setPicker({ step: 'date', initial: quitStartUtc ?? Date.now() });
+
+  // The save moment: the button fades out and a cookie takes its place, then the screen closes.
+  const buttonOpacity = useSharedValue(1);
+  const buttonStyle = useAnimatedStyle(() => ({ opacity: buttonOpacity.get() }));
+  useEffect(() => {
+    if (phase !== 'saving') return;
+    const frame = requestAnimationFrame(() => setPhase('linked'));
+    return () => cancelAnimationFrame(frame);
+  }, [phase]);
+  useEffect(() => {
+    if (phase !== 'linked') return;
+    Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
+    const timer = setTimeout(() => router.back(), 650);
+    return () => clearTimeout(timer);
+  }, [phase, router]);
+
   const save = async () => {
     const result = formToNewHabit(form, captureMoment());
-    if (!result.ok) return setError(result.error);
-    setSaving(true);
+    if (!result.ok) {
+      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Reject);
+      return setError(result.error);
+    }
     try {
       await createHabit(db, result.habit, captureMoment());
-      router.back();
+      buttonOpacity.set(withTiming(0, { duration: 150 }));
+      setPhase('saving');
     } catch (e) {
-      setSaving(false);
       setError(`Couldn't save the habit. ${e instanceof Error ? e.message : ''}`.trim());
     }
   };
 
-  const quitStartUtc = form.quitStart === 'now' ? null : form.quitStart;
-  const openPicker = () => setPicker({ step: 'date', initial: quitStartUtc ?? Date.now() });
+  const elapsed = quitStartUtc === null ? 0 : Math.max(0, now.utc - quitStartUtc);
 
   return (
     <View style={[styles.container, { backgroundColor: c.surface }]}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
-        <Field label="Name">
+        {/* The pledge */}
+        <View style={styles.pledge}>
+          <Pressable
+            onPress={() => {
+              Haptics.selectionAsync();
+              update({ type: isBuild ? 'quit' : 'build' });
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={isBuild ? 'Building a habit. Switch to quitting' : 'Quitting a habit. Switch to building'}
+            style={styles.verb}>
+            <M3Text variant="displaySmall" color={c.onSurface} style={styles.sentence}>
+              {isBuild ? 'I will' : "I'm quitting"}
+            </M3Text>
+            <Svg width={28} height={28} viewBox="0 0 24 24">
+              <Path d={SWAP_PATH} fill={c.primary} />
+            </Svg>
+          </Pressable>
+
           <TextInput
             value={form.name}
             onChangeText={(name) => update({ name })}
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}
-            placeholder={form.type === 'build' ? 'Read 10 pages' : 'Sugar'}
-            placeholderTextColor={c.onSurfaceVariant}
+            placeholder={isBuild ? 'read 10 pages' : 'sugar'}
+            placeholderTextColor={c.outline}
             cursorColor={c.primary}
             selectionColor={c.primaryContainer}
             maxLength={MAX_NAME_LENGTH}
             autoFocus
-            autoCapitalize="sentences"
+            autoCapitalize="none"
+            multiline
+            submitBehavior="blurAndSubmit"
             returnKeyType="done"
+            accessibilityLabel="Habit name"
             style={[
-              typeScale.bodyLarge,
-              styles.input,
-              {
-                color: c.onSurface,
-                backgroundColor: c.surfaceContainerHighest,
-                borderBottomColor: error ? c.error : focused ? c.primary : c.onSurfaceVariant,
-                borderBottomWidth: focused || error ? 2 : 1,
-              },
+              typeScale.displaySmall,
+              styles.sentence,
+              styles.blank,
+              { color: c.primary, borderBottomColor: error ? c.error : focused ? c.primary : c.outlineVariant },
             ]}
           />
-        </Field>
 
-        <Field label="I want to">
-          <Segmented
-            options={[
-              { value: 'build', label: 'Build a habit' },
-              { value: 'quit', label: 'Quit a habit' },
-            ]}
-            value={form.type}
-            onChange={(type) => update({ type })}
-          />
-        </Field>
+          {isBuild ? (
+            <M3Text variant="displaySmall" color={c.primary} style={styles.sentence}>
+              {frequencyPhrase(filled)}
+            </M3Text>
+          ) : (
+            <Pressable onPress={openPicker} accessibilityRole="button" accessibilityLabel="Change when you started">
+              <M3Text variant="displaySmall" color={c.primary} style={[styles.sentence, styles.blank, { borderBottomColor: c.outlineVariant }]}>
+                {quitStartUtc === null ? 'starting now' : `since ${formatStart(quitStartUtc)}`}
+              </M3Text>
+            </Pressable>
+          )}
+        </View>
 
-        {form.type === 'build' ? (
-          <Field label="How often">
-            <Segmented
-              options={[
-                { value: 'daily', label: 'Every day' },
-                { value: 'weekly', label: 'Times a week' },
-              ]}
-              value={form.frequency}
-              onChange={(frequency) => update({ frequency })}
-            />
-            {form.frequency === 'weekly' && (
-              <View style={styles.stepper}>
-                <StepButton
-                  icon="remove"
-                  label="Fewer times a week"
-                  disabled={form.timesPerWeek <= 1}
-                  onPress={() => update({ timesPerWeek: form.timesPerWeek - 1 })}
-                />
-                <M3Text variant="titleLarge" color={c.onSurface} style={styles.stepValue}>
-                  {`${form.timesPerWeek}× a week`}
-                </M3Text>
-                <StepButton
-                  icon="add"
-                  label="More times a week"
-                  disabled={form.timesPerWeek >= 6}
-                  onPress={() => update({ timesPerWeek: form.timesPerWeek + 1 })}
-                />
-              </View>
-            )}
-          </Field>
+        {/* The bright element: the chain for build habits, the clock for quit habits */}
+        {isBuild ? (
+          <View style={styles.section}>
+            <View style={styles.chain}>
+              {Array.from({ length: 7 }, (_, i) => (
+                <Pressable
+                  key={i}
+                  onPress={() => {
+                    Haptics.selectionAsync();
+                    update(chainToForm(i + 1));
+                  }}
+                  hitSlop={4}
+                  accessibilityRole="button"
+                  accessibilityLabel={frequencyPhrase(i + 1)}
+                  accessibilityState={{ selected: i + 1 === filled }}>
+                  <MorphingCookie done={i < filled} size={LINK} from={c.surfaceContainerHighest} to={c.primary} />
+                </Pressable>
+              ))}
+            </View>
+            <M3Text variant="bodyMedium" color={c.onSurfaceVariant}>
+              Tap the links to set how often
+            </M3Text>
+          </View>
         ) : (
-          <Field label="Started">
-            <Segmented
-              options={[
-                { value: 'now', label: 'Right now' },
-                { value: 'earlier', label: 'Earlier' },
-              ]}
-              value={form.quitStart === 'now' ? 'now' : 'earlier'}
-              onChange={(v) => (v === 'now' ? update({ quitStart: 'now' }) : openPicker())}
-            />
-            {quitStartUtc !== null && (
-              <Pressable onPress={openPicker} accessibilityRole="button" accessibilityLabel="Change start time" style={styles.startRow}>
-                <M3Text variant="bodyMedium" color={c.onSurfaceVariant}>
-                  {formatStart(quitStartUtc)}
+          <View style={[styles.section, styles.clock]}>
+            <View style={styles.ring}>
+              <M3Host matchContents>
+                <CircularWavyProgressIndicator
+                  progress={untilNextDay(elapsed).progress}
+                  color={c.primary}
+                  trackColor={c.surfaceContainerHighest}
+                  waveSpeed={0}
+                  modifiers={[size(RING, RING)]}
+                />
+              </M3Host>
+              <View style={styles.ringLabel} pointerEvents="none">
+                <M3Text variant="headlineMedium" color={c.onSurface} style={styles.tabular}>
+                  {formatElapsed(elapsed)}
                 </M3Text>
-                <M3Text variant="labelLarge" color={c.primary}>
-                  Change
-                </M3Text>
-              </Pressable>
-            )}
-          </Field>
+              </View>
+            </View>
+            <M3Text variant="bodyMedium" color={c.onSurfaceVariant} style={styles.centerText}>
+              {quitStartUtc === null ? 'Your clock starts at zero. Tap the start time if you quit earlier.' : 'Already clean. The clock keeps counting from here.'}
+            </M3Text>
+          </View>
         )}
 
         {error && (
@@ -194,16 +212,22 @@ export default function NewHabitScreen() {
           </M3Text>
         )}
 
-        <Pressable
-          onPress={save}
-          disabled={saving}
-          accessibilityRole="button"
-          android_ripple={{ color: c.onPrimary, foreground: true }}
-          style={[styles.save, { backgroundColor: c.primary, opacity: saving ? 0.6 : 1 }]}>
-          <M3Text variant="labelLarge" color={c.onPrimary} style={styles.saveLabel}>
-            {saving ? 'Saving' : 'Save habit'}
-          </M3Text>
-        </Pressable>
+        {/* Save, which becomes the first link of the chain */}
+        <View style={styles.saveSlot}>
+          <Animated.View style={[StyleSheet.absoluteFill, buttonStyle]}>
+            <Pressable
+              onPress={save}
+              disabled={phase !== 'editing'}
+              accessibilityRole="button"
+              android_ripple={{ color: c.onPrimary, foreground: true }}
+              style={[styles.save, { backgroundColor: c.primary }]}>
+              <M3Text variant="labelLarge" color={c.onPrimary} style={styles.saveLabel}>
+                {isBuild ? 'Start the chain' : 'Start the clock'}
+              </M3Text>
+            </Pressable>
+          </Animated.View>
+          {phase !== 'editing' && <SaveCookie done={phase === 'linked'} />}
+        </View>
       </ScrollView>
 
       {picker?.step === 'date' && (
@@ -232,38 +256,50 @@ export default function NewHabitScreen() {
   );
 }
 
-function StepButton({ icon, label, disabled, onPress }: { icon: IconName; label: string; disabled: boolean; onPress: () => void }) {
+/** The first link: grows in where the button was and morphs into a checked cookie. */
+function SaveCookie({ done }: { done: boolean }) {
   const c = usePalette();
+  const scale = useSharedValue(0.6);
+  useEffect(() => {
+    scale.set(withSpring(1, MORPH_SPRING));
+  }, [scale]);
+  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.get() }] }));
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      android_ripple={{ color: c.onSecondaryContainer, foreground: true }}
-      style={[styles.stepButton, { backgroundColor: c.secondaryContainer, opacity: disabled ? 0.38 : 1 }]}>
-      <Icon name={icon} color={c.onSecondaryContainer} />
-    </Pressable>
+    <Animated.View style={[styles.saveCookie, style]} accessibilityLiveRegion="polite" accessibilityLabel="Saved">
+      <MorphingCookie
+        done={done}
+        size={72}
+        from={c.primary}
+        to={c.primary}
+        check={{ from: c.onPrimary, to: c.onPrimary }}
+      />
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingTop: 16, gap: 28 },
-  field: { gap: 12 },
-  fullWidth: { width: '100%' },
-  input: {
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderTopLeftRadius: 4,
-    borderTopRightRadius: 4,
+  content: { paddingHorizontal: 24, paddingTop: 8, gap: 40, flexGrow: 1 },
+  pledge: { gap: 8 },
+  sentence: { fontWeight: '400' },
+  verb: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', minHeight: 48 },
+  blank: { borderBottomWidth: 2, paddingVertical: 4, paddingHorizontal: 0 },
+  section: { gap: 16 },
+  chain: { flexDirection: 'row', justifyContent: 'space-between' },
+  clock: { alignItems: 'center' },
+  ring: { width: RING, height: RING },
+  ringLabel: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
+  tabular: { fontVariant: ['tabular-nums'] },
+  centerText: { textAlign: 'center', maxWidth: 280 },
+  saveSlot: { height: 72, justifyContent: 'center', marginTop: 'auto' },
+  save: {
+    height: SAVE_HEIGHT,
+    marginTop: 8,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  stepButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  stepValue: { minWidth: 120, textAlign: 'center', fontVariant: ['tabular-nums'] },
-  startRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 40 },
-  save: { height: 56, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   saveLabel: { fontSize: 16 },
+  saveCookie: { position: 'absolute', alignSelf: 'center' },
 });
