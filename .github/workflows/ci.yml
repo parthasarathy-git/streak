@@ -45,5 +45,11 @@ jobs:
       - name: Expo doctor
         run: npx expo-doctor
 
+      # The same command the Android Gradle build runs to pack the JavaScript into the APK,
+      # so bundling problems fail here in minutes instead of deep in the APK build.
       - name: Bundle JavaScript for Android
-        run: npx expo export --platform android --output-dir dist
+        run: |
+          mkdir -p dist/res
+          npx expo export:embed --platform android --dev false \
+            --entry-file node_modules/expo-router/entry.js \
+            --bundle-output dist/index.android.bundle --assets-dest dist/res
