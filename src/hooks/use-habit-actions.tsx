@@ -1,0 +1,197 @@
+import {
+  AlertDialog,
+  Column,
+  DatePickerDialog,
+  SnackbarHost,
+  Text as ComposeText,
+  TextButton,
+  TimePickerDialog,
+  type SnackbarHostRef,
+} from '@expo/ui/jetpack-compose';
+import * as Haptics from 'expo-haptics';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useRef, useState } from 'react';
+import { StyleSheet } from 'react-native';
+
+import { deleteEvent, logCheckIn, logSlip, type LogResult, type StoredBuildHabit, type StoredQuitHabit } from '@/lib/db';
+import { formatElapsed } from '@/lib/format';
+import { combineDateAndTime, localDateToPickerValue, pickerValueToLocalDate } from '@/lib/habit-form';
+import { captureMoment, type HabitEvent, type LocalDate } from '@/lib/streak';
+import { M3Host } from '@/theme/m3';
+
+type Dialog =
+  | { kind: 'backdate'; habit: StoredBuildHabit; date: LocalDate }
+  | { kind: 'slip'; habit: StoredQuitHabit; currentMs: number }
+  | { kind: 'slip-date'; habit: StoredQuitHabit; initial: number }
+  | { kind: 'slip-time'; habit: StoredQuitHabit; initial: number; date: LocalDate };
+
+export const dayName = (date: LocalDate) => {
+  const [y, m, d] = date.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+};
+
+function failureMessage(result: Extract<LogResult, { ok: false }>): string {
+  switch (result.reason) {
+    case 'too-old':
+      return 'You can only fill in the last 7 days';
+    case 'future':
+      return "That's in the future";
+    case 'before-start':
+      return "That's before you started this habit";
+    default:
+      return "Couldn't save that";
+  }
+}
+
+/**
+ * Check-ins and slips, with their confirm dialogs and the Undo snackbar.
+ * Render `overlay` once at the end of the screen; `snackbarBottom` is its distance from the bottom edge.
+ */
+export function useHabitActions({ reload, snackbarBottom }: { reload: () => Promise<void>; snackbarBottom: number }) {
+  const db = useSQLiteContext();
+  const snackbar = useRef<SnackbarHostRef>(null);
+  const [dialog, setDialog] = useState<Dialog | null>(null);
+
+  const tell = (message: string) => snackbar.current?.showSnackbar({ message, duration: 'short' });
+
+  /** Snackbar with Undo; if tapped, delete the events again. */
+  const offerUndo = async (message: string, eventIds: string[]) => {
+    const result = await snackbar.current?.showSnackbar({ message, actionLabel: 'Undo', duration: 'long' });
+    if (result === 'actionPerformed') {
+      for (const id of eventIds) await deleteEvent(db, id);
+      await reload();
+    }
+  };
+
+  const doCheckIn = async (habit: StoredBuildHabit, date: LocalDate) => {
+    const result = await logCheckIn(db, habit.id, captureMoment(), date);
+    if (!result.ok) return tell(failureMessage(result));
+    Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
+    await reload();
+    const when = date === captureMoment().localDate ? 'today' : `for ${dayName(date)}`;
+    offerUndo(`${habit.name}: checked in ${when}`, [result.event.id]);
+  };
+
+  /** Check in for `date`. Already done → tells you, with Undo. A past day → asks first. */
+  const checkIn = (habit: StoredBuildHabit, events: HabitEvent[], date: LocalDate) => {
+    const existing = events.filter((e) => e.kind === 'checkin' && e.localDate === date);
+    const isToday = date === captureMoment().localDate;
+    if (existing.length > 0) {
+      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Reject);
+      const when = isToday ? 'today' : `for ${dayName(date)}`;
+      offerUndo(`You already checked in ${habit.name} ${when}`, existing.map((e) => e.id));
+      return;
+    }
+    if (!isToday) return setDialog({ kind: 'backdate', habit, date });
+    doCheckIn(habit, date);
+  };
+
+  const doSlip = async (habit: StoredQuitHabit, atUtc?: number) => {
+    setDialog(null);
+    const result = await logSlip(db, habit.id, captureMoment(), atUtc);
+    if (!result.ok) return tell(failureMessage(result));
+    Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
+    await reload();
+    offerUndo(`${habit.name}: slip logged`, [result.event.id]);
+  };
+
+  /** Asks to confirm a slip (now, or earlier via date and time pickers). */
+  const slip = (habit: StoredQuitHabit, currentMs: number) => setDialog({ kind: 'slip', habit, currentMs });
+
+  const close = () => setDialog(null);
+
+  const overlay = (
+    <>
+      <M3Host matchContents={{ vertical: true }} pointerEvents="box-none" style={[styles.snackbar, { bottom: snackbarBottom }]}>
+        <SnackbarHost ref={snackbar} />
+      </M3Host>
+
+      {dialog?.kind === 'backdate' && (
+        <M3Host matchContents>
+          <AlertDialog onDismissRequest={close}>
+            <AlertDialog.Title>
+              <ComposeText>{`Check in for ${dayName(dialog.date)}?`}</ComposeText>
+            </AlertDialog.Title>
+            <AlertDialog.Text>
+              <ComposeText>{`Counts toward ${dialog.habit.name}. You can fill in days up to a week back.`}</ComposeText>
+            </AlertDialog.Text>
+            <AlertDialog.ConfirmButton>
+              <TextButton
+                onClick={() => {
+                  close();
+                  doCheckIn(dialog.habit, dialog.date);
+                }}>
+                <ComposeText>Check in</ComposeText>
+              </TextButton>
+            </AlertDialog.ConfirmButton>
+            <AlertDialog.DismissButton>
+              <TextButton onClick={close}>
+                <ComposeText>Cancel</ComposeText>
+              </TextButton>
+            </AlertDialog.DismissButton>
+          </AlertDialog>
+        </M3Host>
+      )}
+
+      {dialog?.kind === 'slip' && (
+        <M3Host matchContents>
+          <AlertDialog onDismissRequest={close}>
+            <AlertDialog.Title>
+              <ComposeText>Log a slip</ComposeText>
+            </AlertDialog.Title>
+            <AlertDialog.Text>
+              <Column>
+                <ComposeText>
+                  {`Your current run of ${formatElapsed(dialog.currentMs)} ends now. Your best run and total clean days stay.`}
+                </ComposeText>
+                <TextButton onClick={() => setDialog({ kind: 'slip-date', habit: dialog.habit, initial: Date.now() })}>
+                  <ComposeText>It happened earlier</ComposeText>
+                </TextButton>
+              </Column>
+            </AlertDialog.Text>
+            <AlertDialog.ConfirmButton>
+              <TextButton onClick={() => doSlip(dialog.habit)}>
+                <ComposeText>Log slip</ComposeText>
+              </TextButton>
+            </AlertDialog.ConfirmButton>
+            <AlertDialog.DismissButton>
+              <TextButton onClick={close}>
+                <ComposeText>Cancel</ComposeText>
+              </TextButton>
+            </AlertDialog.DismissButton>
+          </AlertDialog>
+        </M3Host>
+      )}
+
+      {dialog?.kind === 'slip-date' && (
+        <M3Host matchContents>
+          <DatePickerDialog
+            initialDate={localDateToPickerValue(captureMoment(new Date(dialog.initial)).localDate)}
+            confirmButtonLabel="Next"
+            onDateSelected={(d) =>
+              setDialog({ kind: 'slip-time', habit: dialog.habit, initial: dialog.initial, date: pickerValueToLocalDate(d) })
+            }
+            onDismissRequest={close}
+          />
+        </M3Host>
+      )}
+
+      {dialog?.kind === 'slip-time' && (
+        <M3Host matchContents>
+          <TimePickerDialog
+            initialDate={new Date(dialog.initial).toISOString()}
+            confirmButtonLabel="Log slip"
+            onDateSelected={(t) => doSlip(dialog.habit, combineDateAndTime(dialog.date, t).getTime())}
+            onDismissRequest={close}
+          />
+        </M3Host>
+      )}
+    </>
+  );
+
+  return { checkIn, slip, overlay };
+}
+
+const styles = StyleSheet.create({
+  snackbar: { position: 'absolute', left: 0, right: 0 },
+});

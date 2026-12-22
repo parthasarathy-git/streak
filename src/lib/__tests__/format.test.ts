@@ -1,4 +1,4 @@
-import { formatCount, formatElapsed, targetLabel } from '../format';
+import { formatCount, formatElapsed, targetLabel, untilNextDay } from '../format';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -38,5 +38,13 @@ describe('targetLabel', () => {
     expect(targetLabel({ type: 'build', target: { kind: 'daily' } })).toBe('Every day');
     expect(targetLabel({ type: 'build', target: { kind: 'weekly', timesPerWeek: 3 } })).toBe('3× a week');
     expect(targetLabel({ type: 'quit' })).toBe('Quit');
+  });
+});
+
+describe('untilNextDay', () => {
+  it('gives progress through the current 24 hours and what is left', () => {
+    expect(untilNextDay(3 * DAY + 6 * HOUR)).toEqual({ progress: 0.25, nextDay: 4, label: '18h to day 4' });
+    expect(untilNextDay(30 * MIN)).toEqual({ progress: 30 / 1440, nextDay: 1, label: '23h 30m to day 1' });
+    expect(untilNextDay(DAY - 5 * MIN)).toMatchObject({ label: '5m to day 1' });
   });
 });

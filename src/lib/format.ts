@@ -23,3 +23,15 @@ export function targetLabel(habit: { type: 'build'; target: BuildTarget } | { ty
   if (habit.type === 'quit') return 'Quit';
   return habit.target.kind === 'daily' ? 'Every day' : `${habit.target.timesPerWeek}× a week`;
 }
+
+/** For a quit habit's current run: progress through the current 24 hours, and time left. */
+export function untilNextDay(currentMs: number): { progress: number; nextDay: number; label: string } {
+  const t = Math.max(0, currentMs);
+  const intoDay = t % DAY;
+  const left = DAY - intoDay;
+  const h = Math.floor(left / HOUR);
+  const m = Math.floor((left % HOUR) / MIN);
+  const time = h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
+  const nextDay = Math.floor(t / DAY) + 1;
+  return { progress: intoDay / DAY, nextDay, label: `${time} to day ${nextDay}` };
+}

@@ -1,66 +1,69 @@
 import { useFocusEffect } from 'expo-router';
-import { useCalendars } from 'expo-localization';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useState } from 'react';
-import { AppState } from 'react-native';
+import { useCallback, useState } from 'react';
 
-import { listEvents, listHabits, type StoredBuildHabit, type StoredQuitHabit } from '@/lib/db';
-import { weekStartFromLocale } from '@/lib/habit-form';
-import { buildStats, captureMoment, quitStats, type BuildStats, type HabitEvent, type QuitStats } from '@/lib/streak';
+import { useNow, useWeekStart } from '@/hooks/use-now';
+import { getHabit, listEvents, listHabits, type StoredBuildHabit, type StoredHabit, type StoredQuitHabit } from '@/lib/db';
+import { buildStats, quitStats, type BuildStats, type HabitEvent, type Moment, type QuitStats, type Weekday } from '@/lib/streak';
 
 export type HabitWithStats =
-  | { kind: 'build'; habit: StoredBuildHabit; stats: BuildStats }
-  | { kind: 'quit'; habit: StoredQuitHabit; stats: QuitStats };
+  | { kind: 'build'; habit: StoredBuildHabit; events: HabitEvent[]; stats: BuildStats }
+  | { kind: 'quit'; habit: StoredQuitHabit; events: HabitEvent[]; stats: QuitStats };
 
-type Loaded = { habit: StoredBuildHabit | StoredQuitHabit; events: HabitEvent[] };
+type Loaded = { habit: StoredHabit; events: HabitEvent[] };
 
-/** How often to recompute stats while the screen is open (quit timers, midnight rollover). */
-const TICK_MS = 30_000;
+function withStats({ habit, events }: Loaded, now: Moment, weekStartsOn: Weekday): HabitWithStats {
+  return habit.type === 'build'
+    ? { kind: 'build', habit, events, stats: buildStats(habit, events, now, { weekStartsOn }) }
+    : { kind: 'quit', habit, events, stats: quitStats(habit, events, now) };
+}
 
 /**
- * Habits with their current stats. Data reloads whenever the screen gains focus (e.g. after
- * closing the "new habit" sheet). Stats are recomputed from the clock on a timer and whenever
- * the app returns to the foreground, so streaks roll over at midnight without a reload.
+ * All active habits with their current stats. Data reloads whenever the screen gains focus
+ * (e.g. coming back from another screen) and when `reload` is called after a change.
+ * Stats are recomputed from the clock, so streaks roll over at midnight without a reload.
  */
-export function useHabitsWithStats(): HabitWithStats[] | null {
+export function useHabitsWithStats() {
   const db = useSQLiteContext();
-  const [calendar] = useCalendars();
-  const weekStartsOn = weekStartFromLocale(calendar.firstWeekday);
+  const weekStartsOn = useWeekStart();
+  const [now, refreshNow] = useNow();
   const [loaded, setLoaded] = useState<Loaded[] | null>(null);
-  const [now, setNow] = useState(captureMoment);
+
+  const reload = useCallback(async () => {
+    const habits = await listHabits(db);
+    setLoaded(await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) }))));
+    refreshNow();
+  }, [db, refreshNow]);
 
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false;
-      (async () => {
-        const habits = await listHabits(db);
-        const withEvents = await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) })));
-        if (!cancelled) {
-          setLoaded(withEvents);
-          setNow(captureMoment());
-        }
-      })();
-      return () => {
-        cancelled = true;
-      };
-    }, [db]),
+      reload();
+    }, [reload]),
   );
 
-  useEffect(() => {
-    const tick = () => setNow(captureMoment());
-    const timer = setInterval(tick, TICK_MS);
-    // Android pauses JS timers while the app is in the background, so refresh on return.
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && tick());
-    return () => {
-      clearInterval(timer);
-      sub.remove();
-    };
-  }, []);
+  const items = loaded?.map((l) => withStats(l, now, weekStartsOn)) ?? null;
+  return { items, now, weekStartsOn, reload };
+}
 
-  if (!loaded) return null;
-  return loaded.map(({ habit, events }) =>
-    habit.type === 'build'
-      ? { kind: 'build' as const, habit, stats: buildStats(habit, events, now, { weekStartsOn }) }
-      : { kind: 'quit' as const, habit, stats: quitStats(habit, events, now) },
+/** One habit with its stats, for the detail screen. `item` is undefined while loading, null if it's gone. */
+export function useHabitWithStats(id: string) {
+  const db = useSQLiteContext();
+  const weekStartsOn = useWeekStart();
+  const [now, refreshNow] = useNow();
+  const [loaded, setLoaded] = useState<Loaded | null | undefined>(undefined);
+
+  const reload = useCallback(async () => {
+    const habit = await getHabit(db, id);
+    setLoaded(habit ? { habit, events: await listEvents(db, id) } : null);
+    refreshNow();
+  }, [db, id, refreshNow]);
+
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload]),
   );
+
+  const item = loaded === undefined ? undefined : loaded === null ? null : withStats(loaded, now, weekStartsOn);
+  return { item, now, weekStartsOn, reload };
 }
