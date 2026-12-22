@@ -11,8 +11,8 @@
 name: Android
 
 on:
+  # No path filter on PRs: "Build APK" is a required check on main, so it must always report.
   pull_request:
-    paths-ignore: ['docs/**', '**.md']
   push:
     branches: [main]
     paths-ignore: ['docs/**', '**.md']
