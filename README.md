@@ -90,7 +90,17 @@ docs/           Design notes and plans
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Every pull request and push to `main` | Lint, typecheck, unit tests, `expo-doctor` and the Android JavaScript bundle |
 | [Android](.github/workflows/android.yml) | Pull requests | Builds a test APK and attaches it to the run under Artifacts |
-| [Android](.github/workflows/android.yml) | Push to `main` | Builds a signed APK and publishes it as a GitHub Release |
+| [Android](.github/workflows/android.yml) | Version tag (`v1.2.0`) | Builds a signed APK and publishes it as a GitHub Release named after the tag |
+
+To release, tag the commit on `main` you want to ship:
+
+```bash
+git checkout main && git pull
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+The tag sets the version name shown on the phone. Each build's version code is the workflow run number, which always goes up, so every release installs over the last.
 
 `main` is protected: changes go in through a pull request, and both "Lint, typecheck, test" and "Build APK" must pass before merging.
 
