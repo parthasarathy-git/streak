@@ -1,56 +1,95 @@
-# Welcome to your Expo app 👋
+# Streak
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A habit tracker for Android that keeps your chain unbroken. Build the habits you want and quit the ones you don't. Everything stays on your phone.
 
-## Get started
+[![CI](https://github.com/parxtaa/streak/actions/workflows/ci.yml/badge.svg)](https://github.com/parxtaa/streak/actions/workflows/ci.yml)
+[![Android](https://github.com/parxtaa/streak/actions/workflows/android.yml/badge.svg)](https://github.com/parxtaa/streak/actions/workflows/android.yml)
+[![Latest release](https://img.shields.io/github/v/release/parxtaa/streak?label=APK)](https://github.com/parxtaa/streak/releases/latest)
 
-1. Install dependencies
+## Screenshots
 
-   ```bash
-   npm install
-   ```
+_Screenshots coming soon._
 
-2. Start the app
+<!--
+| Today | Habit detail | New habit | Quit habit | Archived |
+|---|---|---|---|---|
+| ![Today](docs/screenshots/today.png) | ![Habit detail](docs/screenshots/detail.png) | ![New habit](docs/screenshots/new-habit.png) | ![Quit habit](docs/screenshots/quit.png) | ![Archived](docs/screenshots/archived.png) |
+-->
 
-   ```bash
-   npx expo start
-   ```
+## Features
 
-In the output, you'll find options to open the app in a
+- **Two kinds of habit**
+  - **Build:** check in every day, or a set number of times a week ("Gym, 3 times a week").
+  - **Quit:** the clock starts by itself and keeps running until you log a slip ("Quitting sugar").
+- **Today at a glance.** Each habit shows a progress line toward its next 7-day milestone and a short note based on its real record, like "Consistent · 12 days without a miss" or "Close · 2 days to beat your best".
+- **Check in with one tap**, tap again to uncheck, and Undo either way. Forgot yesterday? Fill in any of the last 7 days from the habit's calendar.
+- **Slips don't erase history.** Logging a slip restarts the clock, but your best run and total days are kept. Slip straight from Today, or say it happened earlier.
+- **Rename, archive and restore.** Archived habits keep their full history and can come back to Today at any time.
+- **Material You.** Colours follow your wallpaper on Android 12 and later, in light and dark mode, with Material 3 Expressive motion.
+- **Private by design.** No account, no server, no analytics. Your habits live in a database on your phone.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Install
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+1. On your Android phone, open the [latest release](https://github.com/parxtaa/streak/releases/latest) and download the `.apk` file.
+2. Open it. If Android asks, allow your browser or file manager to install unknown apps.
+3. Updates install over the previous version, and your habits are kept.
 
-## Get a fresh project
+Streak isn't on the Play Store yet.
 
-When you're ready, run:
+## How streaks are counted
+
+- Every check-in and slip is stored as an event with the exact time (UTC) and your local date. Streaks are always worked out from those events and never stored, so they can't drift out of sync.
+- **Daily habits** count days in a row. **Weekly habits** count weeks in a row where you hit your target, and weeks follow your phone's locale (Monday or Sunday first).
+- **Quit habits** count full 24-hour days since the last slip.
+- Crossing time zones doesn't break a streak, even when a date is skipped flying east over the date line.
+- Milestones come every 7 days: 7, 14, 21 and so on.
+
+## Development
+
+Built with [Expo](https://expo.dev) SDK 58, TypeScript, [Expo Router](https://docs.expo.dev/router/introduction/) and [expo-sqlite](https://docs.expo.dev/versions/latest/sdk/sqlite/).
+
+You need Node.js 24 and an Android phone with [Expo Go](https://expo.dev/go) (or an Android emulator).
 
 ```bash
-npm run reset-project
+npm ci
+npx expo start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with Expo Go to open the app on your phone. Saving a file reloads the app.
 
-### Other setup steps
+| Command | What it does |
+|---|---|
+| `npm test` | Run the Jest unit tests |
+| `npx expo lint` | Lint |
+| `npx tsc --noEmit` | Typecheck |
+| `npx expo-doctor` | Check Expo dependencies and config |
+| `npx expo install <package>` | Add a package at the version that matches the SDK |
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+The `android/` folder is generated from `app.json` by `npx expo prebuild` and is never committed. Change native settings in `app.json` or with config plugins.
 
-## Learn more
+### Project layout
 
-To learn more about developing your project with Expo, look at the following resources:
+```
+src/
+  app/          Screens. Every file is a route (Expo Router)
+  components/   Shared UI: check button, calendar, FAB menu, grouped list
+  hooks/        Data loading, the clock, check-in and slip actions
+  lib/
+    streak/     Streak rules as pure TypeScript, with tests
+    db/         SQLite schema, migrations and queries
+    progress.ts Milestones and the encouraging notes on Today
+  theme/        Material You palette, type scale and motion springs
+docs/           Design notes and plans
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## CI/CD
 
-## Join the community
+| Workflow | When | What it does |
+|---|---|---|
+| [CI](.github/workflows/ci.yml) | Every pull request and push to `main` | Lint, typecheck, unit tests, `expo-doctor` and the Android JavaScript bundle |
+| [Android](.github/workflows/android.yml) | Pull requests | Builds a test APK and attaches it to the run under Artifacts |
+| [Android](.github/workflows/android.yml) | Push to `main` | Builds a signed APK and publishes it as a GitHub Release |
 
-Join our community of developers creating universal apps.
+`main` is protected: changes go in through a pull request, and both "Lint, typecheck, test" and "Build APK" must pass before merging.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Release APKs are signed with a key stored in the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Every release must use the same key, or phones refuse to install the update.
