@@ -10,13 +10,9 @@ A habit tracker for Android that keeps your chain unbroken. Build the habits you
 
 ## Screenshots
 
-_Screenshots coming soon._
-
-<!--
 | Today | Habit detail | New habit | Quit habit | Archived |
 |---|---|---|---|---|
 | ![Today](docs/screenshots/today.png) | ![Habit detail](docs/screenshots/detail.png) | ![New habit](docs/screenshots/new-habit.png) | ![Quit habit](docs/screenshots/quit.png) | ![Archived](docs/screenshots/archived.png) |
--->
 
 ## Features
 
