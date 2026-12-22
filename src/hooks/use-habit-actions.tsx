@@ -15,6 +15,7 @@ import { StyleSheet } from 'react-native';
 
 import {
   deleteEvent,
+  listEvents,
   logCheckIn,
   logSlip,
   removeCheckIns,
@@ -25,7 +26,8 @@ import {
 } from '@/lib/db';
 import { formatElapsed } from '@/lib/format';
 import { combineDateAndTime, localDateToPickerValue, pickerValueToLocalDate } from '@/lib/habit-form';
-import { captureMoment, type HabitEvent, type LocalDate } from '@/lib/streak';
+import { isMilestone } from '@/lib/progress';
+import { buildStats, captureMoment, type HabitEvent, type LocalDate } from '@/lib/streak';
 import { M3Host } from '@/theme/m3';
 
 type Dialog =
@@ -79,8 +81,16 @@ export function useHabitActions({ reload, snackbarBottom }: { reload: () => Prom
     Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Confirm);
     await reload();
     const when = date === captureMoment().localDate ? 'today' : `for ${dayName(date)}`;
-    offerUndo(`${habit.name}: checked in ${when}`, [result.event.id]);
+    const streak = habit.target.kind === 'daily' ? await currentStreak(habit) : 0;
+    offerUndo(
+      isMilestone(streak) ? `${habit.name}: ${streak} days. Milestone reached` : `${habit.name}: checked in ${when}`,
+      [result.event.id],
+    );
   };
+
+  /** The daily streak as it stands now, straight from the events (week start doesn't matter for daily). */
+  const currentStreak = async (habit: StoredBuildHabit) =>
+    buildStats(habit, await listEvents(db, habit.id), captureMoment(), { weekStartsOn: 1 }).current;
 
   const doUncheck = async (habit: StoredBuildHabit, date: LocalDate) => {
     const removed = await removeCheckIns(db, habit.id, date);

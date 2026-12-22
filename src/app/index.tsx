@@ -22,7 +22,7 @@ export default function HabitsScreen() {
   const insets = useSafeAreaInsets();
   const { items, archivedCount, now, reload } = useHabitsWithStats();
   const fabBottom = insets.bottom + 16;
-  const { toggleDay, overlay } = useHabitActions({ reload, snackbarBottom: fabBottom + FAB_SIZE + 8 });
+  const { toggleDay, slip, overlay } = useHabitActions({ reload, snackbarBottom: fabBottom + FAB_SIZE + 8 });
 
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scrollY.set(e.contentOffset.y));
@@ -78,7 +78,14 @@ export default function HabitsScreen() {
 
         {quit.length > 0 && (
           <GroupedList title="Quit">
-            {quit.map((item) => (item.kind === 'quit' ? <QuitRow key={item.habit.id} item={item} onOpen={() => open(item.habit.id)} /> : null))}
+            {quit.map((item) => (item.kind === 'quit' ? (
+                <QuitRow
+                  key={item.habit.id}
+                  item={item}
+                  onOpen={() => open(item.habit.id)}
+                  onSlip={() => slip(item.habit, item.stats.currentMs)}
+                />
+              ) : null))}
           </GroupedList>
         )}
 

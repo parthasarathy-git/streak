@@ -1,45 +1,25 @@
-import {
-  AlertDialog,
-  LinearWavyProgressIndicator,
-  Text as ComposeText,
-  TextButton,
-} from "@expo/ui/jetpack-compose";
-import { fillMaxWidth } from "@expo/ui/jetpack-compose/modifiers";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useSQLiteContext } from "expo-sqlite";
-import { useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { AlertDialog, LinearWavyProgressIndicator, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
+import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CheckButton } from "@/components/check-button";
-import { GroupedList, ListRow } from "@/components/grouped-list";
-import { plural } from "@/components/habit-rows";
-import { MonthCalendar } from "@/components/month-calendar";
-import { useHabitActions } from "@/hooks/use-habit-actions";
-import {
-  useHabitWithStats,
-  type HabitWithStats,
-} from "@/hooks/use-habits-with-stats";
-import { monthOf, type YearMonth } from "@/lib/calendar";
-import { archiveHabit, deleteHabit, renameHabit, restoreHabit } from "@/lib/db";
-import { formatElapsed, targetLabel, untilNextDay } from "@/lib/format";
-import { MAX_NAME_LENGTH, toHabitName } from "@/lib/habit-form";
-import { captureMoment } from "@/lib/streak";
-import {
-  M3Host,
-  M3Text,
-  radius,
-  type as typeScale,
-  usePalette,
-} from "@/theme/m3";
+import { CheckButton } from '@/components/check-button';
+import { GroupedList, ListRow } from '@/components/grouped-list';
+import { plural } from '@/components/habit-rows';
+import { MonthCalendar } from '@/components/month-calendar';
+import { useHabitActions } from '@/hooks/use-habit-actions';
+import { useHabitWithStats, type HabitWithStats } from '@/hooks/use-habits-with-stats';
+import { monthOf, type YearMonth } from '@/lib/calendar';
+import { archiveHabit, deleteHabit, renameHabit, restoreHabit } from '@/lib/db';
+import { formatElapsed, targetLabel, untilNextDay } from '@/lib/format';
+import { MAX_NAME_LENGTH, toHabitName } from '@/lib/habit-form';
+import { captureMoment } from '@/lib/streak';
+import { M3Host, M3Text, radius, type as typeScale, usePalette } from '@/theme/m3';
 
-type Confirm = "archive" | "delete" | null;
+type Confirm = 'archive' | 'delete' | null;
 
 export default function HabitScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,17 +37,10 @@ export default function HabitScreen() {
   // The name being edited in place, or null when not renaming.
   const [draftName, setDraftName] = useState<string | null>(null);
 
-  if (item === undefined)
-    return <View style={[styles.container, { backgroundColor: c.surface }]} />;
+  if (item === undefined) return <View style={[styles.container, { backgroundColor: c.surface }]} />;
   if (item === null) {
     return (
-      <View
-        style={[
-          styles.container,
-          styles.center,
-          { backgroundColor: c.surface },
-        ]}
-      >
+      <View style={[styles.container, styles.center, { backgroundColor: c.surface }]}>
         <M3Text variant="bodyLarge" color={c.onSurfaceVariant}>
           This habit no longer exists
         </M3Text>
@@ -80,7 +53,7 @@ export default function HabitScreen() {
 
   const manage = async (action: Exclude<Confirm, null>) => {
     setConfirm(null);
-    if (action === "archive") await archiveHabit(db, habit.id, captureMoment());
+    if (action === 'archive') await archiveHabit(db, habit.id, captureMoment());
     else await deleteHabit(db, habit.id);
     router.back();
   };
@@ -95,7 +68,7 @@ export default function HabitScreen() {
     if (draftName === null) return;
     const name = toHabitName(draftName);
     setDraftName(null);
-    if (!name) return tell("A habit needs a name");
+    if (!name) return tell('A habit needs a name');
     if (name === habit.name) return;
     await renameHabit(db, habit.id, name);
     await reload();
@@ -103,32 +76,19 @@ export default function HabitScreen() {
 
   const archivedOn = archived
     ? new Date(habit.archivedUtc!).toLocaleDateString(undefined, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
       })
-    : "";
+    : '';
 
   return (
     <View style={[styles.container, { backgroundColor: c.surface }]}>
-      <ScrollView
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 32 },
-        ]}
-      >
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <View style={styles.titleBlock}>
           {draftName === null ? (
-            <Pressable
-              onPress={() => setDraftName(habit.name)}
-              accessibilityRole="button"
-              accessibilityHint="Rename"
-            >
-              <M3Text
-                variant="headlineMedium"
-                color={c.onSurface}
-                accessibilityRole="header"
-              >
+            <Pressable onPress={() => setDraftName(habit.name)} accessibilityRole="button" accessibilityHint="Rename">
+              <M3Text variant="headlineMedium" color={c.onSurface} accessibilityRole="header">
                 {habit.name}
               </M3Text>
             </Pressable>
@@ -145,23 +105,15 @@ export default function HabitScreen() {
               selectionColor={c.primaryContainer}
               returnKeyType="done"
               accessibilityLabel="Habit name"
-              style={[
-                typeScale.headlineMedium,
-                styles.nameInput,
-                { color: c.primary, borderBottomColor: c.primary },
-              ]}
+              style={[typeScale.headlineMedium, styles.nameInput, { color: c.primary, borderBottomColor: c.primary }]}
             />
           )}
           <M3Text variant="bodyLarge" color={c.onSurfaceVariant}>
-            {archived
-              ? `Archived ${archivedOn}`
-              : habit.type === "quit"
-                ? "Quitting"
-                : targetLabel(habit)}
+            {archived ? `Archived ${archivedOn}` : habit.type === 'quit' ? 'Quitting' : targetLabel(habit)}
           </M3Text>
         </View>
 
-        {item.kind === "build" ? (
+        {item.kind === 'build' ? (
           <>
             <View style={styles.heroRow}>
               <View style={styles.flex}>
@@ -176,26 +128,20 @@ export default function HabitScreen() {
                 <CheckButton
                   size={88}
                   done={item.stats.doneToday}
-                  label={
-                    item.stats.doneToday
-                      ? "Checked in today. Tap to remove"
-                      : "Check in for today"
-                  }
-                  onPress={() =>
-                    toggleDay(item.habit, item.events, now.localDate)
-                  }
+                  label={item.stats.doneToday ? 'Checked in today. Tap to remove' : 'Check in for today'}
+                  onPress={() => toggleDay(item.habit, item.events, now.localDate)}
                 />
               )}
             </View>
             <Stats
               tiles={[
                 {
-                  label: "Best chain",
+                  label: 'Best chain',
                   value: `${item.stats.best} ${plural(item.stats.best, item.stats.unit)}`,
                 },
                 {
-                  label: "In total",
-                  value: `${item.stats.totalDays} ${plural(item.stats.totalDays, "day")}`,
+                  label: 'In total',
+                  value: `${item.stats.totalDays} ${plural(item.stats.totalDays, 'day')}`,
                 },
               ]}
             />
@@ -211,42 +157,17 @@ export default function HabitScreen() {
             />
           </>
         ) : (
-          <QuitSection
-            item={item}
-            onSlip={
-              archived
-                ? undefined
-                : () => slip(item.habit, item.stats.currentMs)
-            }
-          />
+          <QuitSection item={item} onSlip={archived ? undefined : () => slip(item.habit, item.stats.currentMs)} />
         )}
 
         <GroupedList title="Manage">
-          <ListRow
-            title="Rename"
-            supporting={habit.name}
-            onPress={() => setDraftName(habit.name)}
-          />
+          <ListRow title="Rename" supporting={habit.name} onPress={() => setDraftName(habit.name)} />
           {archived ? (
-            <ListRow
-              title="Restore"
-              supporting="Put it back on Today with its history"
-              titleColor={c.primary}
-              onPress={restore}
-            />
+            <ListRow title="Restore" supporting="Put it back on Today with its history" titleColor={c.primary} onPress={restore} />
           ) : (
-            <ListRow
-              title="Archive"
-              supporting="Hide it from Today and keep its history"
-              onPress={() => setConfirm("archive")}
-            />
+            <ListRow title="Archive" supporting="Hide it from Today and keep its history" onPress={() => setConfirm('archive')} />
           )}
-          <ListRow
-            title="Delete"
-            supporting="Remove it and all its history"
-            titleColor={c.error}
-            onPress={() => setConfirm("delete")}
-          />
+          <ListRow title="Delete" supporting="Remove it and all its history" titleColor={c.error} onPress={() => setConfirm('delete')} />
         </GroupedList>
       </ScrollView>
 
@@ -256,24 +177,18 @@ export default function HabitScreen() {
         <M3Host matchContents>
           <AlertDialog onDismissRequest={() => setConfirm(null)}>
             <AlertDialog.Title>
-              <ComposeText>
-                {confirm === "archive"
-                  ? `Archive ${habit.name}?`
-                  : `Delete ${habit.name}?`}
-              </ComposeText>
+              <ComposeText>{confirm === 'archive' ? `Archive ${habit.name}?` : `Delete ${habit.name}?`}</ComposeText>
             </AlertDialog.Title>
             <AlertDialog.Text>
               <ComposeText>
-                {confirm === "archive"
-                  ? "It leaves Today. Its check-ins, slips and best streak are kept."
-                  : "This removes the habit and every check-in and slip. It cannot be undone."}
+                {confirm === 'archive'
+                  ? 'It leaves Today. Its check-ins, slips and best streak are kept.'
+                  : 'This removes the habit and every check-in and slip. It cannot be undone.'}
               </ComposeText>
             </AlertDialog.Text>
             <AlertDialog.ConfirmButton>
               <TextButton onClick={() => manage(confirm)}>
-                <ComposeText>
-                  {confirm === "archive" ? "Archive" : "Delete"}
-                </ComposeText>
+                <ComposeText>{confirm === 'archive' ? 'Archive' : 'Delete'}</ComposeText>
               </TextButton>
             </AlertDialog.ConfirmButton>
             <AlertDialog.DismissButton>
@@ -288,17 +203,11 @@ export default function HabitScreen() {
   );
 }
 
-function QuitSection({
-  item,
-  onSlip,
-}: {
-  item: Extract<HabitWithStats, { kind: "quit" }>;
-  onSlip?: () => void;
-}) {
+function QuitSection({ item, onSlip }: { item: Extract<HabitWithStats, { kind: 'quit' }>; onSlip?: () => void }) {
   const c = usePalette();
   const { stats } = item;
   const next = untilNextDay(stats.currentMs);
-  const slips = item.events.filter((e) => e.kind === "slip").reverse();
+  const slips = item.events.filter((e) => e.kind === 'slip').reverse();
 
   return (
     <>
@@ -328,16 +237,8 @@ function QuitSection({
             onPress={onSlip}
             accessibilityRole="button"
             android_ripple={{ color: c.onSecondaryContainer, foreground: true }}
-            style={[
-              styles.tonalButton,
-              { backgroundColor: c.secondaryContainer },
-            ]}
-          >
-            <M3Text
-              variant="labelLarge"
-              color={c.onSecondaryContainer}
-              style={styles.buttonLabel}
-            >
+            style={[styles.tonalButton, { backgroundColor: c.secondaryContainer }]}>
+            <M3Text variant="labelLarge" color={c.onSecondaryContainer} style={styles.buttonLabel}>
               Log slip
             </M3Text>
           </Pressable>
@@ -346,23 +247,23 @@ function QuitSection({
 
       <Stats
         tiles={[
-          { label: "Best run", value: formatElapsed(stats.bestMs) },
-          { label: "Clean days", value: String(stats.totalDays) },
+          { label: 'Best run', value: formatElapsed(stats.bestMs) },
+          { label: 'Clean days', value: String(stats.totalDays) },
         ]}
       />
 
       {slips.length > 0 && (
-        <GroupedList title={`${slips.length} ${plural(slips.length, "slip")}`}>
+        <GroupedList title={`${slips.length} ${plural(slips.length, 'slip')}`}>
           {slips.slice(0, 20).map((s) => (
             <ListRow
               key={s.id}
               style={styles.slipRow}
               title={new Date(s.utc).toLocaleString(undefined, {
-                weekday: "short",
-                day: "numeric",
-                month: "short",
-                hour: "numeric",
-                minute: "2-digit",
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                hour: 'numeric',
+                minute: '2-digit',
               })}
             />
           ))}
@@ -378,18 +279,11 @@ function Stats({ tiles }: { tiles: { label: string; value: string }[] }) {
   return (
     <View style={styles.stats}>
       {tiles.map((t) => (
-        <View
-          key={t.label}
-          style={[styles.tile, { backgroundColor: c.surfaceContainer }]}
-        >
+        <View key={t.label} style={[styles.tile, { backgroundColor: c.surfaceContainer }]}>
           <M3Text variant="bodyMedium" color={c.onSurfaceVariant}>
             {t.label}
           </M3Text>
-          <M3Text
-            variant="headlineSmall"
-            color={c.onSurface}
-            style={styles.tabular}
-          >
+          <M3Text variant="headlineSmall" color={c.onSurface} style={styles.tabular}>
             {t.value}
           </M3Text>
         </View>
@@ -400,30 +294,30 @@ function Stats({ tiles }: { tiles: { label: string; value: string }[] }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  center: { alignItems: "center", justifyContent: "center" },
+  center: { alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingTop: 8, gap: 24 },
   titleBlock: { paddingHorizontal: 8, gap: 4 },
   nameInput: { borderBottomWidth: 2, paddingVertical: 0, paddingHorizontal: 0 },
   flex: { flex: 1 },
   heroRow: {
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: 'row',
+    alignItems: 'center',
     paddingHorizontal: 8,
     gap: 16,
   },
   quitHero: { paddingHorizontal: 8, gap: 4 },
   progress: { gap: 8, marginTop: 16, marginBottom: 16 },
-  fullWidth: { width: "100%" },
+  fullWidth: { width: '100%' },
   tonalButton: {
     height: 48,
     borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    overflow: "hidden",
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
   buttonLabel: { fontSize: 16 },
-  stats: { flexDirection: "row", gap: 12 },
+  stats: { flexDirection: 'row', gap: 12 },
   tile: { flex: 1, borderRadius: radius.xl, padding: 20, gap: 4 },
-  tabular: { fontVariant: ["tabular-nums"] },
+  tabular: { fontVariant: ['tabular-nums'] },
   slipRow: { minHeight: 56 },
 });

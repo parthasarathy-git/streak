@@ -40,11 +40,12 @@ export function GroupedList({ title, children }: { title?: string; children: Rea
   );
 }
 
-/** One row: leading slot, a title with supporting text, and a trailing slot. */
+/** One row: leading slot, a title with supporting text (and optional content below it), and a trailing slot. */
 export function ListRow({
   leading,
   title,
   supporting,
+  below,
   trailing,
   onPress,
   titleColor,
@@ -54,6 +55,7 @@ export function ListRow({
   leading?: ReactNode;
   title: string;
   supporting?: string;
+  below?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
   titleColor?: string;
@@ -79,6 +81,7 @@ export function ListRow({
             {supporting}
           </M3Text>
         )}
+        {below}
       </View>
       {trailing}
     </Pressable>
