@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """
-Draws Streak's logo, the checked "cookie", into every icon the app needs.
-
-The cookie is the same 9-lobed shape the app morphs into when a day is done
-(src/lib/shape.ts), so the icon and the app always match. Pure Python, no
-image libraries: run `python3 scripts/generate-icons.py` from the repo root.
+Draws Streak's logo into every icon the app needs: the outline of the "cookie"
+(the 9-lobed shape a completed day turns into, src/lib/shape.ts) with a check
+inside, thin lines on dark grey. Pure Python, no image libraries:
+run `python3 scripts/generate-icons.py` from the repo root.
 """
 import math
 import struct
@@ -13,21 +12,22 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "images"
 
-# Colours: ember is the app's seed colour (src/theme/m3.tsx), lifted a little so it glows on the
-# dark icon background (charcoal, a warm near-black). Paper is the wall calendar, kept for the
-# light-mode splash only.
-EMBER = (0xE0, 0x5E, 0x26)
-CHARCOAL = (0x1E, 0x18, 0x14)
-PAPER = (0xF7, 0xED, 0xE2)
-CREAM = (0xFF, 0xF8, 0xF1)
+# Colours: a neutral dark grey, the app's ember (lifted a little to read on grey) for the
+# outline, and a soft cream for the check. Keep GRAPHITE in step with app.json and
+# src/components/splash-overlay.tsx.
+GRAPHITE = (0x23, 0x23, 0x25)
+EMBER = (0xD9, 0x7A, 0x4A)
+CREAM = (0xF2, 0xEC, 0xE4)
 WHITE = (0xFF, 0xFF, 0xFF)
 
 LOBES = 9
 AMPLITUDE = 0.16  # COOKIE in src/lib/shape.ts
 # The check, in a unit box centred on the cookie: start, corner, end.
 CHECK = [(-0.40, 0.02), (-0.12, 0.30), (0.42, -0.26)]
-CHECK_WIDTH = 0.15  # stroke width, as a fraction of the cookie's diameter
-CHECK_SCALE = 0.50  # the check's box, as a fraction of the cookie's diameter
+# Sizes as fractions of the cookie's diameter.
+OUTLINE_WIDTH = 0.045
+CHECK_WIDTH = 0.07
+CHECK_SCALE = 0.42
 
 
 def cookie_radius(theta: float, r: float) -> float:
@@ -45,17 +45,16 @@ def clamp01(v):
     return 0.0 if v < 0 else 1.0 if v > 1 else v
 
 
-def render(size, cookie_frac, background=None, cookie=EMBER, check=CREAM, cutout=False):
+def render(size, cookie_frac, background=None, outline=EMBER, check=CREAM):
     """
-    RGBA pixels for a size×size image with the cookie centred, `cookie_frac` of the width.
-    background None = transparent. cutout = the check is a hole (for monochrome icons).
-    Edges are anti-aliased from the distance to the shape.
+    RGBA pixels for a size×size image, the cookie centred and `cookie_frac` of the width.
+    background None = transparent. Edges are anti-aliased from the distance to each line.
     """
     c = size / 2
     r = size * cookie_frac / 2
     d = 2 * r
     pts = [(c + x * d * CHECK_SCALE, c + y * d * CHECK_SCALE) for x, y in CHECK]
-    half_w = CHECK_WIDTH * d / 2
+    ring_half, check_half = OUTLINE_WIDTH * d / 2, CHECK_WIDTH * d / 2
     rows = []
     for y in range(size):
         row = bytearray()
@@ -64,26 +63,20 @@ def render(size, cookie_frac, background=None, cookie=EMBER, check=CREAM, cutout
             px = x + 0.5
             dx, dy = px - c, py - c
             dist = math.hypot(dx, dy)
-            in_cookie = clamp01(cookie_radius(math.atan2(dy, dx), r) - dist + 0.5) if dist < r + 1 else 0.0
-            in_check = 0.0
-            if in_cookie > 0:
+            ring = clamp01(ring_half - abs(cookie_radius(math.atan2(dy, dx), r) - dist) + 0.5) if dist < r + ring_half + 1 else 0.0
+            tick = 0.0
+            if dist < r:
                 cd = min(seg_dist(px, py, *pts[0], *pts[1]), seg_dist(px, py, *pts[1], *pts[2]))
-                in_check = clamp01(half_w - cd + 0.5)
+                tick = clamp01(check_half - cd + 0.5)
 
-            if cutout:
-                alpha = in_cookie * (1 - in_check)
-                row += bytes((*cookie, round(alpha * 255)))
-                continue
-            # Paint: background, then cookie, then check.
             if background is None:
-                rgb, a = cookie, in_cookie
-                if in_check:
-                    rgb = tuple(round(cookie[i] + (check[i] - cookie[i]) * in_check) for i in range(3))
+                # Lines on transparent: colour of whichever line is there, alpha = its coverage.
+                a = max(ring, tick)
+                rgb = check if tick >= ring else outline
                 row += bytes((*rgb, round(a * 255)))
             else:
-                rgb = background
-                rgb = tuple(rgb[i] + (cookie[i] - rgb[i]) * in_cookie for i in range(3))
-                rgb = tuple(rgb[i] + (check[i] - rgb[i]) * in_check for i in range(3))
+                rgb = [background[i] + (outline[i] - background[i]) * ring for i in range(3)]
+                rgb = [rgb[i] + (check[i] - rgb[i]) * tick for i in range(3)]
                 row += bytes((*(round(v) for v in rgb), 255))
         rows.append(bytes(row))
     return rows
@@ -104,7 +97,7 @@ def write_png(path, rows):
     print(f"wrote {path.relative_to(OUT.parent.parent)} ({size}×{size})")
 
 
-def write_svg(path, size=256, cookie_frac=0.72, points=180):
+def write_svg(path, size=256, cookie_frac=0.58, points=180):
     c, r = size / 2, size * cookie_frac / 2
     d = 2 * r
     outline = " ".join(
@@ -117,8 +110,8 @@ def write_svg(path, size=256, cookie_frac=0.72, points=180):
     hexc = lambda rgb: "#%02X%02X%02X" % rgb  # noqa: E731
     path.write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">\n'
-        f'  <rect width="{size}" height="{size}" rx="{size * 0.22:.0f}" fill="{hexc(CHARCOAL)}"/>\n'
-        f'  <path d="{outline} Z" fill="{hexc(EMBER)}"/>\n'
+        f'  <rect width="{size}" height="{size}" rx="{size * 0.22:.0f}" fill="{hexc(GRAPHITE)}"/>\n'
+        f'  <path d="{outline} Z" fill="none" stroke="{hexc(EMBER)}" stroke-width="{OUTLINE_WIDTH * d:.2f}" stroke-linejoin="round"/>\n'
         f'  <path d="{check}" fill="none" stroke="{hexc(CREAM)}" stroke-width="{CHECK_WIDTH * d:.2f}" '
         f'stroke-linecap="round" stroke-linejoin="round"/>\n'
         f"</svg>\n"
@@ -127,15 +120,15 @@ def write_svg(path, size=256, cookie_frac=0.72, points=180):
 
 
 if __name__ == "__main__":
-    # Full icon (older launchers, iOS, stores): charcoal square, Android masks it to its own shape.
-    write_png(OUT / "icon.png", render(1024, 0.62, background=CHARCOAL))
-    # Adaptive icon foreground, on the charcoal backgroundColor in app.json. Launchers show only the
-    # middle ~61%, so keep the cookie inside it.
-    write_png(OUT / "android-icon-foreground.png", render(1024, 0.48))
-    # Themed (monochrome) icon on Android 13+: the launcher tints it; the check is a hole.
-    write_png(OUT / "android-icon-monochrome.png", render(1024, 0.48, cookie=WHITE, cutout=True))
-    # Splash screen mark, on the splash background colour set in app.json.
-    write_png(OUT / "splash-icon.png", render(512, 0.96))
-    write_png(OUT / "favicon.png", render(48, 0.82, background=CHARCOAL))
+    # Full icon (older launchers, iOS, stores): a grey square that Android masks to its own shape.
+    write_png(OUT / "icon.png", render(1024, 0.56, background=GRAPHITE))
+    # Adaptive icon foreground, on the grey backgroundColor in app.json. Launchers show only the
+    # middle ~61%, so the cookie stays well inside it.
+    write_png(OUT / "android-icon-foreground.png", render(1024, 0.46))
+    # Themed (monochrome) icon on Android 13+: the launcher tints the lines.
+    write_png(OUT / "android-icon-monochrome.png", render(1024, 0.46, outline=WHITE, check=WHITE))
+    # Splash screen mark, on the grey splash background in app.json.
+    write_png(OUT / "splash-icon.png", render(512, 0.92))
+    write_png(OUT / "favicon.png", render(48, 0.8, background=GRAPHITE))
     # For the README and anywhere a scalable logo is needed.
     write_svg(OUT / "logo.svg")

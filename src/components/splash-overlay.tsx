@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { useState } from 'react';
-import { StyleSheet, useColorScheme } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
 /** Same values as the expo-splash-screen plugin in app.json, so the hand-over is seamless. */
-const SPLASH = { light: '#F7EDE2', dark: '#211A16', imageWidth: 120 };
+const SPLASH = { background: '#232325', imageWidth: 120 };
 const FADE_MS = 240;
 
 /**
@@ -14,7 +14,6 @@ const FADE_MS = 240;
  * fades away to reveal the app.
  */
 export function SplashOverlay() {
-  const dark = useColorScheme() === 'dark';
   const [visible, setVisible] = useState(true);
   if (!visible) return null;
 
@@ -26,7 +25,7 @@ export function SplashOverlay() {
       onLayout={() => {
         SplashScreen.hideAsync().finally(() => setVisible(false));
       }}
-      style={[styles.overlay, { backgroundColor: dark ? SPLASH.dark : SPLASH.light }]}>
+      style={[styles.overlay, { backgroundColor: SPLASH.background }]}>
       <Image style={styles.logo} source={require('@/assets/images/splash-icon.png')} />
     </Animated.View>
   );

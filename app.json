@@ -14,7 +14,7 @@
       "package": "com.streakhabits.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#1E1814",
+        "backgroundColor": "#232325",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
@@ -32,10 +32,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
           "resizeMode": "contain",
-          "backgroundColor": "#F7EDE2",
-          "dark": {
-            "backgroundColor": "#211A16"
-          }
+          "backgroundColor": "#232325"
         }
       ],
       "expo-sqlite",
