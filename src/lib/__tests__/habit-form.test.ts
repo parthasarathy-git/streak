@@ -4,6 +4,7 @@ import {
   chainToForm,
   combineDateAndTime,
   frequencyPhrase,
+  toHabitName,
   defaultHabitForm,
   formToNewHabit,
   localDateToPickerValue,
@@ -110,5 +111,13 @@ describe('habit names typed into the sentence', () => {
   it('starts the saved name with a capital', () => {
     expect(formToNewHabit(form({ name: 'read 10 pages' }), now)).toMatchObject({ habit: { name: 'Read 10 pages' } });
     expect(formToNewHabit(form({ name: '  sugar ', type: 'quit' }), now)).toMatchObject({ habit: { name: 'Sugar' } });
+  });
+});
+
+describe('toHabitName', () => {
+  it('trims and capitalises, or rejects empty names', () => {
+    expect(toHabitName('  read  ')).toBe('Read');
+    expect(toHabitName('   ')).toBeNull();
+    expect(toHabitName('x'.repeat(61))).toBeNull();
   });
 });

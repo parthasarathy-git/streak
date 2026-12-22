@@ -12,6 +12,8 @@ export interface DayCell {
   beforeStart: boolean;
   /** Empty and allowed: today, or a past day inside the backdating window. */
   canCheckIn: boolean;
+  /** Done and still inside the 7-day window, so the check-in can be removed. */
+  canUncheck: boolean;
 }
 
 /** A calendar month; `month` is 1–12. */
@@ -52,6 +54,7 @@ export function monthCells(
         const date = addDays(weekStart, i);
         if (date.slice(0, 7) !== first.slice(0, 7)) return null;
         const done = doneDates.has(date);
+        const inWindow = validateCheckInDate(date, now, habit.createdLocalDate).ok;
         return {
           date,
           dayOfMonth: Number(date.slice(8, 10)),
@@ -59,7 +62,8 @@ export function monthCells(
           isToday: date === now.localDate,
           isFuture: diffDays(now.localDate, date) > 0,
           beforeStart: diffDays(habit.createdLocalDate, date) < 0,
-          canCheckIn: !done && validateCheckInDate(date, now, habit.createdLocalDate).ok,
+          canCheckIn: !done && inWindow,
+          canUncheck: done && inWindow,
         };
       }),
     );

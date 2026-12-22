@@ -13,7 +13,16 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { deleteEvent, logCheckIn, logSlip, type LogResult, type StoredBuildHabit, type StoredQuitHabit } from '@/lib/db';
+import {
+  deleteEvent,
+  logCheckIn,
+  logSlip,
+  removeCheckIns,
+  restoreEvents,
+  type LogResult,
+  type StoredBuildHabit,
+  type StoredQuitHabit,
+} from '@/lib/db';
 import { formatElapsed } from '@/lib/format';
 import { combineDateAndTime, localDateToPickerValue, pickerValueToLocalDate } from '@/lib/habit-form';
 import { captureMoment, type HabitEvent, type LocalDate } from '@/lib/streak';
@@ -21,6 +30,7 @@ import { M3Host } from '@/theme/m3';
 
 type Dialog =
   | { kind: 'backdate'; habit: StoredBuildHabit; date: LocalDate }
+  | { kind: 'uncheck'; habit: StoredBuildHabit; date: LocalDate }
   | { kind: 'slip'; habit: StoredQuitHabit; currentMs: number }
   | { kind: 'slip-date'; habit: StoredQuitHabit; initial: number }
   | { kind: 'slip-time'; habit: StoredQuitHabit; initial: number; date: LocalDate };
@@ -72,16 +82,30 @@ export function useHabitActions({ reload, snackbarBottom }: { reload: () => Prom
     offerUndo(`${habit.name}: checked in ${when}`, [result.event.id]);
   };
 
-  /** Check in for `date`. Already done → tells you, with Undo. A past day → asks first. */
-  const checkIn = (habit: StoredBuildHabit, events: HabitEvent[], date: LocalDate) => {
-    const existing = events.filter((e) => e.kind === 'checkin' && e.localDate === date);
-    const isToday = date === captureMoment().localDate;
-    if (existing.length > 0) {
-      Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Reject);
-      const when = isToday ? 'today' : `for ${dayName(date)}`;
-      offerUndo(`You already checked in ${habit.name} ${when}`, existing.map((e) => e.id));
-      return;
+  const doUncheck = async (habit: StoredBuildHabit, date: LocalDate) => {
+    const removed = await removeCheckIns(db, habit.id, date);
+    Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Virtual_Key);
+    await reload();
+    const when = date === captureMoment().localDate ? '' : ` for ${dayName(date)}`;
+    const result = await snackbar.current?.showSnackbar({
+      message: `${habit.name}: check-in removed${when}`,
+      actionLabel: 'Undo',
+      duration: 'long',
+    });
+    if (result === 'actionPerformed') {
+      await restoreEvents(db, removed);
+      await reload();
     }
+  };
+
+  /**
+   * Tap a day: checks it in, or unchecks it if it's already done. Today happens at once
+   * (with Undo); a past day asks first.
+   */
+  const toggleDay = (habit: StoredBuildHabit, events: HabitEvent[], date: LocalDate) => {
+    const done = events.some((e) => e.kind === 'checkin' && e.localDate === date);
+    const isToday = date === captureMoment().localDate;
+    if (done) return isToday ? doUncheck(habit, date) : setDialog({ kind: 'uncheck', habit, date });
     if (!isToday) return setDialog({ kind: 'backdate', habit, date });
     doCheckIn(habit, date);
   };
@@ -122,6 +146,33 @@ export function useHabitActions({ reload, snackbarBottom }: { reload: () => Prom
                   doCheckIn(dialog.habit, dialog.date);
                 }}>
                 <ComposeText>Check in</ComposeText>
+              </TextButton>
+            </AlertDialog.ConfirmButton>
+            <AlertDialog.DismissButton>
+              <TextButton onClick={close}>
+                <ComposeText>Cancel</ComposeText>
+              </TextButton>
+            </AlertDialog.DismissButton>
+          </AlertDialog>
+        </M3Host>
+      )}
+
+      {dialog?.kind === 'uncheck' && (
+        <M3Host matchContents>
+          <AlertDialog onDismissRequest={close}>
+            <AlertDialog.Title>
+              <ComposeText>{`Remove check-in for ${dayName(dialog.date)}?`}</ComposeText>
+            </AlertDialog.Title>
+            <AlertDialog.Text>
+              <ComposeText>{`${dialog.habit.name} will count that day as missed.`}</ComposeText>
+            </AlertDialog.Text>
+            <AlertDialog.ConfirmButton>
+              <TextButton
+                onClick={() => {
+                  close();
+                  doUncheck(dialog.habit, dialog.date);
+                }}>
+                <ComposeText>Remove</ComposeText>
               </TextButton>
             </AlertDialog.ConfirmButton>
             <AlertDialog.DismissButton>
@@ -189,7 +240,7 @@ export function useHabitActions({ reload, snackbarBottom }: { reload: () => Prom
     </>
   );
 
-  return { checkIn, slip, overlay };
+  return { toggleDay, slip, tell, overlay };
 }
 
 const styles = StyleSheet.create({

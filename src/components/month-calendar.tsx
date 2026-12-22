@@ -24,10 +24,12 @@ interface Props {
   month: YearMonth;
   onChangeMonth: (month: YearMonth) => void;
   onPressDay: (date: string) => void;
+  /** Archived habits show their history without letting days change. */
+  readOnly?: boolean;
 }
 
 /** A month of the chain: done days are cookies, today is ringed, recent empty days can be filled in. */
-export function MonthCalendar({ habit, events, now, weekStartsOn, month, onChangeMonth, onPressDay }: Props) {
+export function MonthCalendar({ habit, events, now, weekStartsOn, month, onChangeMonth, onPressDay, readOnly = false }: Props) {
   const c = usePalette();
   const weeks = monthCells(habit, events, now, weekStartsOn, month);
   const current = monthOf(now.localDate);
@@ -61,27 +63,29 @@ export function MonthCalendar({ habit, events, now, weekStartsOn, month, onChang
 
       {weeks.map((week, w) => (
         <View key={w} style={styles.week}>
-          {week.map((cell, i) => (cell ? <Day key={cell.date} cell={cell} onPress={onPressDay} /> : <View key={i} style={styles.slot} />))}
+          {week.map((cell, i) => (cell ? <Day key={cell.date} cell={cell} readOnly={readOnly} onPress={onPressDay} /> : <View key={i} style={styles.slot} />))}
         </View>
       ))}
     </View>
   );
 }
 
-function Day({ cell, onPress }: { cell: DayCell; onPress: (date: string) => void }) {
+function Day({ cell, readOnly, onPress }: { cell: DayCell; readOnly: boolean; onPress: (date: string) => void }) {
   const c = usePalette();
   const faded = cell.beforeStart || cell.isFuture;
   const color = cell.done ? c.onPrimary : cell.isToday ? c.primary : faded ? c.onSurfaceVariant : c.onSurface;
   const state = cell.done ? 'done' : cell.isFuture ? 'upcoming' : cell.beforeStart ? 'before you started' : 'not done';
+  const tappable = !readOnly && (cell.canCheckIn || cell.canUncheck);
+  const hint = !tappable ? '' : cell.done ? '. Tap to remove the check-in' : '. Tap to check in';
   const label = toDate(cell.date).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <Pressable
-      disabled={!cell.canCheckIn}
+      disabled={!tappable}
       onPress={() => onPress(cell.date)}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${state}`}
-      accessibilityState={{ disabled: !cell.canCheckIn, checked: cell.done }}
+      accessibilityLabel={`${label}, ${state}${hint}`}
+      accessibilityState={{ disabled: !tappable, checked: cell.done }}
       style={styles.slot}>
       <View style={styles.day}>
         <Svg width={CELL} height={CELL} style={StyleSheet.absoluteFill}>

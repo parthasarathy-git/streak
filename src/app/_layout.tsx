@@ -54,6 +54,7 @@ function App() {
           <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
           <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal' }} />
           <Stack.Screen name="habit/[id]" options={{ title: '' }} />
+          <Stack.Screen name="archived" options={{ title: 'Archived' }} />
         </Stack>
       </ThemeProvider>
     </SQLiteProvider>

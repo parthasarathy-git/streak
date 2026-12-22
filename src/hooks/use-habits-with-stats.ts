@@ -3,7 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 
 import { useNow, useWeekStart } from '@/hooks/use-now';
-import { getHabit, listEvents, listHabits, type StoredBuildHabit, type StoredHabit, type StoredQuitHabit } from '@/lib/db';
+import { getHabit, listArchivedHabits, listEvents, listHabits, type StoredBuildHabit, type StoredHabit, type StoredQuitHabit } from '@/lib/db';
 import { buildStats, quitStats, type BuildStats, type HabitEvent, type Moment, type QuitStats, type Weekday } from '@/lib/streak';
 
 export type HabitWithStats =
@@ -28,9 +28,34 @@ export function useHabitsWithStats() {
   const weekStartsOn = useWeekStart();
   const [now, refreshNow] = useNow();
   const [loaded, setLoaded] = useState<Loaded[] | null>(null);
+  const [archivedCount, setArchivedCount] = useState(0);
 
   const reload = useCallback(async () => {
     const habits = await listHabits(db);
+    setLoaded(await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) }))));
+    setArchivedCount((await listArchivedHabits(db)).length);
+    refreshNow();
+  }, [db, refreshNow]);
+
+  useFocusEffect(
+    useCallback(() => {
+      reload();
+    }, [reload]),
+  );
+
+  const items = loaded?.map((l) => withStats(l, now, weekStartsOn)) ?? null;
+  return { items, archivedCount, now, weekStartsOn, reload };
+}
+
+/** Archived habits with their stats, most recently archived first. */
+export function useArchivedHabits() {
+  const db = useSQLiteContext();
+  const weekStartsOn = useWeekStart();
+  const [now, refreshNow] = useNow();
+  const [loaded, setLoaded] = useState<Loaded[] | null>(null);
+
+  const reload = useCallback(async () => {
+    const habits = await listArchivedHabits(db);
     setLoaded(await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) }))));
     refreshNow();
   }, [db, refreshNow]);
@@ -42,7 +67,7 @@ export function useHabitsWithStats() {
   );
 
   const items = loaded?.map((l) => withStats(l, now, weekStartsOn)) ?? null;
-  return { items, now, weekStartsOn, reload };
+  return { items };
 }
 
 /** One habit with its stats, for the detail screen. `item` is undefined while loading, null if it's gone. */

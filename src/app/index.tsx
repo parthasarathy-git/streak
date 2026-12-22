@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FAB_SIZE, FabMenu } from '@/components/fab-menu';
 import { GroupedList } from '@/components/grouped-list';
+import { Icon } from '@/components/icons';
 import { BuildRow, QuitRow } from '@/components/habit-rows';
 import { TodayHero } from '@/components/today-hero';
 import { dayName, useHabitActions } from '@/hooks/use-habit-actions';
@@ -19,9 +20,9 @@ export default function HabitsScreen() {
   const router = useRouter();
   const c = usePalette();
   const insets = useSafeAreaInsets();
-  const { items, now, reload } = useHabitsWithStats();
+  const { items, archivedCount, now, reload } = useHabitsWithStats();
   const fabBottom = insets.bottom + 16;
-  const { checkIn, overlay } = useHabitActions({ reload, snackbarBottom: fabBottom + FAB_SIZE + 8 });
+  const { toggleDay, overlay } = useHabitActions({ reload, snackbarBottom: fabBottom + FAB_SIZE + 8 });
 
   const scrollY = useSharedValue(0);
   const onScroll = useAnimatedScrollHandler((e) => scrollY.set(e.contentOffset.y));
@@ -67,7 +68,7 @@ export default function HabitsScreen() {
                 <BuildRow
                   key={item.habit.id}
                   item={item}
-                  onCheckIn={() => checkIn(item.habit, item.events, now.localDate)}
+                  onCheckIn={() => toggleDay(item.habit, item.events, now.localDate)}
                   onOpen={() => open(item.habit.id)}
                 />
               ) : null,
@@ -79,6 +80,19 @@ export default function HabitsScreen() {
           <GroupedList title="Quit">
             {quit.map((item) => (item.kind === 'quit' ? <QuitRow key={item.habit.id} item={item} onOpen={() => open(item.habit.id)} /> : null))}
           </GroupedList>
+        )}
+
+        {archivedCount > 0 && (
+          <Pressable
+            onPress={() => router.push('/archived')}
+            accessibilityRole="link"
+            accessibilityLabel={`Archived habits, ${archivedCount}`}
+            style={({ pressed }) => [styles.archivedLink, pressed && { backgroundColor: c.surfaceContainerHigh }]}>
+            <M3Text variant="labelLarge" color={c.onSurfaceVariant}>
+              {`Archived · ${archivedCount}`}
+            </M3Text>
+            <Icon name="chevronRight" size={18} color={c.onSurfaceVariant} />
+          </Pressable>
         )}
       </Animated.ScrollView>
 
@@ -111,5 +125,15 @@ const styles = StyleSheet.create({
   titleBlock: { paddingHorizontal: 8, gap: 4 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 32 },
   center: { textAlign: 'center' },
+  archivedLink: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 48,
+    paddingLeft: 16,
+    paddingRight: 12,
+    borderRadius: 24,
+  },
   bar: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 24, justifyContent: 'center' },
 });

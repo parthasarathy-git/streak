@@ -55,3 +55,15 @@ describe('shiftMonth', () => {
     expect(shiftMonth({ year: 2026, month: 6 }, -1)).toEqual({ year: 2026, month: 5 });
   });
 });
+
+describe('unchecking in the calendar', () => {
+  it('allows removing done days inside the 7-day window only', () => {
+    const events = [checkIn('2026-12-23'), checkIn('2026-12-16'), checkIn('2026-12-15')];
+    const cells = monthCells(habit, events, now, MONDAY, dec).flat().filter((c) => c !== null);
+    const find = (d: string) => cells.find((c) => c.date === d)!;
+    expect(find('2026-12-23').canUncheck).toBe(true);
+    expect(find('2026-12-16').canUncheck).toBe(true);
+    expect(find('2026-12-15').canUncheck).toBe(false);
+    expect(find('2026-12-22').canUncheck).toBe(false); // not done
+  });
+});

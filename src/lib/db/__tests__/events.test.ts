@@ -1,7 +1,7 @@
 import { buildStats } from '../../streak/build';
 import { quitStats } from '../../streak/quit';
 import { at, DAY } from '../../streak/test-utils';
-import { deleteEvent, listEvents, logCheckIn, logSlip } from '../events';
+import { deleteEvent, listEvents, logCheckIn, logSlip, removeCheckIns, restoreEvents } from '../events';
 import { archiveHabit, createHabit } from '../habits';
 import { migrateDbIfNeeded } from '../migrate';
 import { openTestDb } from '../test-db';
@@ -132,5 +132,37 @@ describe('deleteEvent', () => {
     if (!r.ok) throw new Error('setup failed');
     await deleteEvent(db, r.event.id);
     expect(await listEvents(db, build.id)).toEqual([]);
+  });
+});
+
+describe('removeCheckIns', () => {
+  it('removes every check-in for that day and returns them', async () => {
+    const { db, build } = await setup();
+    await logCheckIn(db, build.id, at('2026-01-04', '09:00'));
+    await logCheckIn(db, build.id, at('2026-01-04', '21:00'));
+    await logCheckIn(db, build.id, at('2026-01-05', '09:00'));
+    const removed = await removeCheckIns(db, build.id, '2026-01-04');
+    expect(removed.map((e) => e.localDate)).toEqual(['2026-01-04', '2026-01-04']);
+    expect((await listEvents(db, build.id)).map((e) => e.localDate)).toEqual(['2026-01-05']);
+  });
+
+  it('leaves other habits alone', async () => {
+    const { db, build } = await setup();
+    const other = await createHabit(db, { type: 'build', name: 'Other', target: { kind: 'daily' } }, created);
+    await logCheckIn(db, other.id, at('2026-01-04'));
+    expect(await removeCheckIns(db, build.id, '2026-01-04')).toEqual([]);
+    expect(await listEvents(db, other.id)).toHaveLength(1);
+  });
+});
+
+describe('restoreEvents', () => {
+  it('puts removed events back exactly as they were', async () => {
+    const { db, build } = await setup();
+    const r = await logCheckIn(db, build.id, at('2026-01-04', '09:00', 330), '2026-01-03');
+    const before = await listEvents(db, build.id);
+    const removed = await removeCheckIns(db, build.id, '2026-01-03');
+    await restoreEvents(db, removed);
+    expect(await listEvents(db, build.id)).toEqual(before);
+    expect(r.ok && before[0].id).toBe(r.ok && r.event.id);
   });
 });

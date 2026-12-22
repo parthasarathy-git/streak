@@ -76,6 +76,20 @@ export async function archiveHabit(db: Db, id: string, now: Moment): Promise<voi
   await db.runAsync('UPDATE habits SET archived_utc = ? WHERE id = ?', [now.utc, id]);
 }
 
+/** Archived habits, most recently archived first. */
+export async function listArchivedHabits(db: Db): Promise<StoredHabit[]> {
+  const rows = await db.getAllAsync<HabitRow>(
+    'SELECT * FROM habits WHERE archived_utc IS NOT NULL ORDER BY archived_utc DESC, rowid DESC',
+    [],
+  );
+  return rows.map(toHabit);
+}
+
+/** Brings an archived habit back to Today, with all its history. */
+export async function restoreHabit(db: Db, id: string): Promise<void> {
+  await db.runAsync('UPDATE habits SET archived_utc = NULL WHERE id = ?', [id]);
+}
+
 /** Permanently removes a habit and all its events. Only on explicit user request. */
 export async function deleteHabit(db: Db, id: string): Promise<void> {
   await db.runAsync('DELETE FROM habits WHERE id = ?', [id]);

@@ -41,6 +41,13 @@ export function formToNewHabit(form: HabitForm, now: Moment): { ok: true; habit:
   return { ok: true, habit: { type: 'build', name, target: { kind: 'weekly', timesPerWeek: n } } };
 }
 
+/** A name as typed (often lowercase, mid-sentence) to a stored title, or null if empty or too long. */
+export function toHabitName(typed: string): string | null {
+  const trimmed = typed.trim();
+  if (!trimmed || trimmed.length > MAX_NAME_LENGTH) return null;
+  return trimmed[0].toUpperCase() + trimmed.slice(1);
+}
+
 /** The chain picker: filling n of 7 links means n days a week; all 7 means every day. */
 export function chainToForm(filled: number): Pick<HabitForm, 'frequency'> & Partial<Pick<HabitForm, 'timesPerWeek'>> {
   return filled >= 7 ? { frequency: 'daily' } : { frequency: 'weekly', timesPerWeek: filled };

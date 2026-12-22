@@ -1,6 +1,6 @@
 import { at } from '../../streak/test-utils';
 import { logCheckIn, listEvents } from '../events';
-import { archiveHabit, createHabit, deleteHabit, getHabit, listHabits, renameHabit } from '../habits';
+import { archiveHabit, createHabit, deleteHabit, getHabit, listArchivedHabits, listHabits, renameHabit, restoreHabit } from '../habits';
 import { migrateDbIfNeeded } from '../migrate';
 import { openTestDb } from '../test-db';
 
@@ -100,5 +100,29 @@ describe('habits', () => {
     await deleteHabit(db, h.id);
     expect(await getHabit(db, h.id)).toBeNull();
     expect(await db.getFirstAsync('SELECT count(*) AS n FROM events', [])).toEqual({ n: 0 });
+  });
+});
+
+describe('archived habits', () => {
+  it('lists archived habits, most recently archived first', async () => {
+    const db = await freshDb();
+    const a = await createHabit(db, { type: 'build', name: 'A', target: { kind: 'daily' } }, now);
+    const b = await createHabit(db, { type: 'build', name: 'B', target: { kind: 'daily' } }, now);
+    await createHabit(db, { type: 'build', name: 'C', target: { kind: 'daily' } }, now);
+    await archiveHabit(db, a.id, at('2026-01-11'));
+    await archiveHabit(db, b.id, at('2026-01-12'));
+    expect((await listArchivedHabits(db)).map((h) => h.name)).toEqual(['B', 'A']);
+  });
+
+  it('restores an archived habit with its history', async () => {
+    const db = await freshDb();
+    const h = await createHabit(db, { type: 'build', name: 'A', target: { kind: 'daily' } }, now);
+    await logCheckIn(db, h.id, now);
+    await archiveHabit(db, h.id, at('2026-01-11'));
+    await restoreHabit(db, h.id);
+    expect(await getHabit(db, h.id)).toMatchObject({ archivedUtc: null });
+    expect((await listHabits(db)).map((x) => x.id)).toEqual([h.id]);
+    expect(await listArchivedHabits(db)).toEqual([]);
+    expect(await listEvents(db, h.id)).toHaveLength(1);
   });
 });

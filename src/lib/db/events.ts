@@ -94,3 +94,33 @@ export async function listEvents(db: Db, habitId: string): Promise<HabitEvent[]>
 export async function deleteEvent(db: Db, eventId: string): Promise<void> {
   await db.runAsync('DELETE FROM events WHERE id = ?', [eventId]);
 }
+
+/** Uncheck a day: removes every check-in of the habit on that date and returns them (for Undo). */
+export async function removeCheckIns(db: Db, habitId: string, date: LocalDate): Promise<HabitEvent[]> {
+  let removed: HabitEvent[] = [];
+  await db.withTransactionAsync(async () => {
+    const rows = await db.getAllAsync<EventRow>(
+      "SELECT * FROM events WHERE habit_id = ? AND kind = 'checkin' AND local_date = ? ORDER BY utc, rowid",
+      [habitId, date],
+    );
+    removed = rows.map(toEvent);
+    await db.runAsync("DELETE FROM events WHERE habit_id = ? AND kind = 'checkin' AND local_date = ?", [habitId, date]);
+  });
+  return removed;
+}
+
+/**
+ * Put removed check-ins back exactly as they were (same id, time, date and zone).
+ * A check-in's `utc` is always the moment it was logged, so it doubles as `logged_utc`.
+ */
+export async function restoreEvents(db: Db, events: HabitEvent[]): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const e of events) {
+      await db.runAsync(
+        `INSERT INTO events (id, habit_id, kind, utc, local_date, tz_offset_min, backdated, logged_utc)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [e.id, e.habitId, e.kind, e.utc, e.localDate, e.tzOffsetMin, e.backdated ? 1 : 0, e.utc],
+      );
+    }
+  });
+}
