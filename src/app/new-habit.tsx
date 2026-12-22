@@ -1,7 +1,7 @@
 import { CircularWavyProgressIndicator, DatePickerDialog, TimePickerDialog } from '@expo/ui/jetpack-compose';
 import { size } from '@expo/ui/jetpack-compose/modifiers';
 import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -50,7 +50,9 @@ export default function NewHabitScreen() {
   const insets = useSafeAreaInsets();
   const [now] = useNow();
 
-  const [form, setForm] = useState<HabitForm>(defaultHabitForm);
+  // The FAB menu opens this screen as "I will…" or "I'm quitting…".
+  const { type } = useLocalSearchParams<{ type?: string }>();
+  const [form, setForm] = useState<HabitForm>({ ...defaultHabitForm, type: type === 'quit' ? 'quit' : 'build' });
   const [error, setError] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   const [phase, setPhase] = useState<Phase>('editing');
