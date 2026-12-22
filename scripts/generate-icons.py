@@ -13,8 +13,11 @@ from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "assets" / "images"
 
-# Colours: ember is the app's seed colour (src/theme/m3.tsx); paper is the wall calendar.
-EMBER = (0xC4, 0x50, 0x1C)
+# Colours: ember is the app's seed colour (src/theme/m3.tsx), lifted a little so it glows on the
+# dark icon background (charcoal, a warm near-black). Paper is the wall calendar, kept for the
+# light-mode splash only.
+EMBER = (0xE0, 0x5E, 0x26)
+CHARCOAL = (0x1E, 0x18, 0x14)
 PAPER = (0xF7, 0xED, 0xE2)
 CREAM = (0xFF, 0xF8, 0xF1)
 WHITE = (0xFF, 0xFF, 0xFF)
@@ -114,7 +117,7 @@ def write_svg(path, size=256, cookie_frac=0.72, points=180):
     hexc = lambda rgb: "#%02X%02X%02X" % rgb  # noqa: E731
     path.write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="0 0 {size} {size}">\n'
-        f'  <rect width="{size}" height="{size}" rx="{size * 0.22:.0f}" fill="{hexc(PAPER)}"/>\n'
+        f'  <rect width="{size}" height="{size}" rx="{size * 0.22:.0f}" fill="{hexc(CHARCOAL)}"/>\n'
         f'  <path d="{outline} Z" fill="{hexc(EMBER)}"/>\n'
         f'  <path d="{check}" fill="none" stroke="{hexc(CREAM)}" stroke-width="{CHECK_WIDTH * d:.2f}" '
         f'stroke-linecap="round" stroke-linejoin="round"/>\n'
@@ -124,14 +127,15 @@ def write_svg(path, size=256, cookie_frac=0.72, points=180):
 
 
 if __name__ == "__main__":
-    # Full icon (older launchers, iOS, stores): paper square, Android masks it to its own shape.
-    write_png(OUT / "icon.png", render(1024, 0.62, background=PAPER))
-    # Adaptive icon foreground: launchers show only the middle ~61%, so keep the cookie inside it.
+    # Full icon (older launchers, iOS, stores): charcoal square, Android masks it to its own shape.
+    write_png(OUT / "icon.png", render(1024, 0.62, background=CHARCOAL))
+    # Adaptive icon foreground, on the charcoal backgroundColor in app.json. Launchers show only the
+    # middle ~61%, so keep the cookie inside it.
     write_png(OUT / "android-icon-foreground.png", render(1024, 0.48))
     # Themed (monochrome) icon on Android 13+: the launcher tints it; the check is a hole.
     write_png(OUT / "android-icon-monochrome.png", render(1024, 0.48, cookie=WHITE, cutout=True))
     # Splash screen mark, on the splash background colour set in app.json.
     write_png(OUT / "splash-icon.png", render(512, 0.96))
-    write_png(OUT / "favicon.png", render(48, 0.82, background=PAPER))
+    write_png(OUT / "favicon.png", render(48, 0.82, background=CHARCOAL))
     # For the README and anywhere a scalable logo is needed.
     write_svg(OUT / "logo.svg")

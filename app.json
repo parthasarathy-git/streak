@@ -14,7 +14,7 @@
       "package": "com.streakhabits.app",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#F7EDE2",
+        "backgroundColor": "#1E1814",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
