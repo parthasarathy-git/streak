@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { Icon, type IconName } from '@/components/icons';
-import { MORPH_SPRING } from '@/components/morphing-cookie';
+import { motion } from '@/theme/motion';
 import { M3Text, usePalette } from '@/theme/m3';
 
 export const FAB_SIZE = 56;
@@ -36,7 +36,7 @@ export function FabMenu({ label, items, bottom }: { label: string; items: FabMen
   const progress = useSharedValue(0);
 
   useEffect(() => {
-    progress.set(withSpring(open ? 1 : 0, MORPH_SPRING));
+    progress.set(withSpring(open ? 1 : 0, motion.spatial));
     if (!open) return;
     // Android's back button closes the menu instead of leaving the screen.
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -115,7 +115,7 @@ function MenuItem({ item, open, delay, onPress }: { item: FabMenuItem; open: boo
   const c = usePalette();
   const shown = useSharedValue(0);
   useEffect(() => {
-    shown.set(open ? withDelay(delay, withSpring(1, MORPH_SPRING)) : withTiming(0, { duration: 120 }));
+    shown.set(open ? withDelay(delay, withSpring(1, motion.spatial)) : withTiming(0, { duration: motion.exitMs }));
   }, [open, delay, shown]);
   const style = useRise(shown);
 

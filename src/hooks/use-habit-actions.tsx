@@ -87,27 +87,26 @@ export function useHabitActions({ reload, snackbarBottom }: { reload: () => Prom
     Haptics.performAndroidHapticsAsync(Haptics.AndroidHaptics.Virtual_Key);
     await reload();
     const when = date === captureMoment().localDate ? '' : ` for ${dayName(date)}`;
-    const result = await snackbar.current?.showSnackbar({
-      message: `${habit.name}: check-in removed${when}`,
-      actionLabel: 'Undo',
-      duration: 'long',
-    });
-    if (result === 'actionPerformed') {
-      await restoreEvents(db, removed);
-      await reload();
-    }
+    // Not awaited: the uncheck is finished once the data has reloaded; Undo is extra.
+    snackbar.current
+      ?.showSnackbar({ message: `${habit.name}: check-in removed${when}`, actionLabel: 'Undo', duration: 'long' })
+      .then(async (result) => {
+        if (result !== 'actionPerformed') return;
+        await restoreEvents(db, removed);
+        await reload();
+      });
   };
 
   /**
    * Tap a day: checks it in, or unchecks it if it's already done. Today happens at once
-   * (with Undo); a past day asks first.
+   * (with Undo); a past day asks first. Resolves once the change is saved and reloaded.
    */
-  const toggleDay = (habit: StoredBuildHabit, events: HabitEvent[], date: LocalDate) => {
+  const toggleDay = async (habit: StoredBuildHabit, events: HabitEvent[], date: LocalDate): Promise<void> => {
     const done = events.some((e) => e.kind === 'checkin' && e.localDate === date);
     const isToday = date === captureMoment().localDate;
     if (done) return isToday ? doUncheck(habit, date) : setDialog({ kind: 'uncheck', habit, date });
     if (!isToday) return setDialog({ kind: 'backdate', habit, date });
-    doCheckIn(habit, date);
+    await doCheckIn(habit, date);
   };
 
   const doSlip = async (habit: StoredQuitHabit, atUtc?: number) => {

@@ -5,10 +5,11 @@ import Svg, { Path } from 'react-native-svg';
 
 import { ICON_PATHS } from '@/components/icons';
 import { blobPath, COOKIE } from '@/lib/shape';
+import { motion } from '@/theme/motion';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
-/** One spring for every shape morph: a little give, settles fast. Expressive, not bouncy. */
-export const MORPH_SPRING = { damping: 15, stiffness: 170, mass: 1 } as const;
+/** Points on the outline. A multiple of 9 (8 per lobe): smooth at these sizes, cheap per frame. */
+const POINTS = 72;
 
 const clamp01 = (v: number) => {
   'worklet';
@@ -32,24 +33,24 @@ export function MorphingCookie({
   to: string;
   check?: { from: string; to: string };
 }) {
-  const progress = useSharedValue(done ? 1 : 0);
+  // Shape and colour move on separate springs: the shape may settle a little, colour never overshoots.
+  const shape = useSharedValue(done ? 1 : 0);
+  const tint = useSharedValue(done ? 1 : 0);
   useEffect(() => {
-    progress.set(withSpring(done ? 1 : 0, MORPH_SPRING));
-  }, [done, progress]);
+    shape.set(withSpring(done ? 1 : 0, motion.spatial));
+    tint.set(withSpring(done ? 1 : 0, motion.effects));
+  }, [done, shape, tint]);
 
-  const shapeProps = useAnimatedProps(() => {
-    const p = progress.get();
-    return {
-      d: blobPath(size, COOKIE.lobes, COOKIE.amplitude * Math.max(0, p), 90),
-      fill: interpolateColor(clamp01(p), [0, 1], [from, to]),
-    };
-  });
+  const shapeProps = useAnimatedProps(() => ({
+    d: blobPath(size, COOKIE.lobes, COOKIE.amplitude * Math.max(0, shape.get()), POINTS),
+    fill: interpolateColor(clamp01(tint.get()), [0, 1], [from, to]),
+  }));
   const checkFrom = check?.from ?? from;
   const checkTo = check?.to ?? to;
   const iconProps = useAnimatedProps(() => ({
-    fill: interpolateColor(clamp01(progress.get()), [0, 1], [checkFrom, checkTo]),
+    fill: interpolateColor(clamp01(tint.get()), [0, 1], [checkFrom, checkTo]),
   }));
-  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${progress.get() * 40}deg` }] }));
+  const turn = useAnimatedStyle(() => ({ transform: [{ rotate: `${shape.get() * 40}deg` }] }));
   const icon = Math.round(size * 0.44);
 
   return (

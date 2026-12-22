@@ -2,6 +2,8 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
@@ -31,6 +33,13 @@ function App() {
   const scheme = useColorScheme();
   const c = usePalette();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+
+  // Android draws a window behind every screen, white unless told otherwise. During a screen
+  // transition it shows through for a frame or two: the "white flash". Paint it the app's surface.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(c.surface);
+  }, [c.surface]);
+
   // Navigation chrome (headers, screen backgrounds) uses the same Material You palette.
   const theme: Theme = {
     ...base,
@@ -50,9 +59,17 @@ function App() {
       <ThemeProvider value={theme}>
         <StatusBar style="auto" />
         <AnimatedSplashOverlay />
-        <Stack screenOptions={{ headerShadowVisible: false }}>
+        <Stack
+          screenOptions={{
+            headerShadowVisible: false,
+            // Every screen is opaque surface from its first frame, so nothing behind it shows.
+            contentStyle: { backgroundColor: c.surface },
+            // A push that slides over while the screen below eases back a little. Android's own
+            // default fades and zooms, which is what let the window flash through.
+            animation: 'ios_from_right',
+          }}>
           <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
-          <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal' }} />
+          <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="habit/[id]" options={{ title: '' }} />
           <Stack.Screen name="archived" options={{ title: 'Archived' }} />
         </Stack>

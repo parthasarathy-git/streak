@@ -16,7 +16,8 @@ export function blobPath(size: number, lobes: number, amplitude: number, points 
     const r = c * (1 - amplitude / 2 + (amplitude / 2) * Math.cos(lobes * (theta + Math.PI / 2)));
     const x = c + r * Math.cos(theta);
     const y = c + r * Math.sin(theta);
-    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
+    // One decimal is sub-pixel at our sizes and keeps the string short to send each frame.
+    d += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`;
   }
   return `${d}Z`;
 }
