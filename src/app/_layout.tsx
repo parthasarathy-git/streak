@@ -1,10 +1,9 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
 import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
 import { listHabits, migrateDbIfNeeded } from '@/lib/db';
 
 SplashScreen.preventAutoHideAsync();
@@ -18,13 +17,16 @@ async function initDb(db: SQLiteDatabase) {
   }
 }
 
-export default function TabLayout() {
+export default function RootLayout() {
   const colorScheme = useColorScheme();
   return (
     <SQLiteProvider databaseName="streak.db" onInit={initDb}>
       <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
         <AnimatedSplashOverlay />
-        <AppTabs />
+        <Stack>
+          <Stack.Screen name="index" options={{ title: 'Streak' }} />
+          <Stack.Screen name="new-habit" options={{ title: 'New habit', presentation: 'modal' }} />
+        </Stack>
       </ThemeProvider>
     </SQLiteProvider>
   );

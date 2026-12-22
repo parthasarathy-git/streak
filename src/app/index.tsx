@@ -1,98 +1,68 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
+import { FlatList, Pressable, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
+import { HabitCard } from '@/components/habit-card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { Spacing } from '@/constants/theme';
+import { useHabitsWithStats } from '@/hooks/use-habits-with-stats';
+import { useTheme } from '@/hooks/use-theme';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+export default function HabitsScreen() {
+  const items = useHabitsWithStats();
+  const router = useRouter();
+  const theme = useTheme();
+  // Android draws the app behind the system navigation bar; keep content clear of it.
+  const insets = useSafeAreaInsets();
+  const fabBottom = insets.bottom + Spacing.three;
 
-export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      {items && (
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.habit.id}
+          renderItem={({ item }) => <HabitCard item={item} />}
+          contentContainerStyle={[styles.list, { paddingBottom: fabBottom + 72 }]}
+          ListEmptyComponent={
+            <ThemedView style={styles.empty}>
+              <ThemedText type="smallBold">No habits yet</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                Tap + to add something to build, like reading, or something to quit, like sugar.
+              </ThemedText>
+            </ThemedView>
+          }
+        />
+      )}
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
+      <Pressable
+        onPress={() => router.push('/new-habit')}
+        accessibilityRole="button"
+        accessibilityLabel="Add habit"
+        android_ripple={{ color: 'rgba(255,255,255,0.3)', borderless: false }}
+        style={[styles.fab, { bottom: fabBottom, backgroundColor: theme.accent }]}>
+        <ThemedText style={[styles.fabLabel, { color: theme.onAccent }]}>+</ThemedText>
+      </Pressable>
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
+  container: { flex: 1 },
+  list: { padding: Spacing.three, gap: Spacing.three, flexGrow: 1 },
+  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.two, padding: Spacing.four },
+  center: { textAlign: 'center' },
+  fab: {
+    position: 'absolute',
+    right: Spacing.three,
+    width: 56,
+    height: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    overflow: 'hidden',
+    elevation: 4,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  fabLabel: { fontSize: 28, lineHeight: 32, fontWeight: 500 },
 });

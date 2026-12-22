@@ -1,0 +1,42 @@
+import { formatCount, formatElapsed, targetLabel } from '../format';
+
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+
+describe('formatElapsed', () => {
+  it('shows minutes under an hour', () => {
+    expect(formatElapsed(0)).toBe('0m');
+    expect(formatElapsed(59_999)).toBe('0m');
+    expect(formatElapsed(45 * MIN)).toBe('45m');
+  });
+
+  it('shows hours and minutes under a day', () => {
+    expect(formatElapsed(4 * HOUR + 12 * MIN)).toBe('4h 12m');
+  });
+
+  it('shows days and hours from one day', () => {
+    expect(formatElapsed(3 * DAY + 4 * HOUR + 59 * MIN)).toBe('3d 4h');
+    expect(formatElapsed(DAY)).toBe('1d 0h');
+  });
+
+  it('treats negative values as zero', () => {
+    expect(formatElapsed(-5 * MIN)).toBe('0m');
+  });
+});
+
+describe('formatCount', () => {
+  it('pluralises', () => {
+    expect(formatCount(0, 'day')).toBe('0 days');
+    expect(formatCount(1, 'day')).toBe('1 day');
+    expect(formatCount(2, 'week')).toBe('2 weeks');
+  });
+});
+
+describe('targetLabel', () => {
+  it('describes each habit kind', () => {
+    expect(targetLabel({ type: 'build', target: { kind: 'daily' } })).toBe('Every day');
+    expect(targetLabel({ type: 'build', target: { kind: 'weekly', timesPerWeek: 3 } })).toBe('3× a week');
+    expect(targetLabel({ type: 'quit' })).toBe('Quit');
+  });
+});
