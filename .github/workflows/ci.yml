@@ -1,0 +1,49 @@
+# Checks every pull request and every push to main: lint, types, tests, Expo health
+# and that the Android JavaScript bundle builds.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Lint, typecheck, test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npx expo lint
+
+      # expo-env.d.ts (Expo's ambient types) is generated locally and gitignored, so recreate it.
+      - name: Typecheck
+        run: |
+          echo '/// <reference types="expo/types" />' > expo-env.d.ts
+          npx tsc --noEmit
+
+      - name: Unit tests
+        run: npx jest --ci
+
+      - name: Expo doctor
+        run: npx expo-doctor
+
+      - name: Bundle JavaScript for Android
+        run: npx expo export --platform android --output-dir dist
