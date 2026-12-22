@@ -1,0 +1,139 @@
+# Builds the Android app.
+# - Pull requests: a test APK you can download from the run's Artifacts and install.
+# - Push to main: a signed release APK, published as a GitHub Release.
+#
+# Signing (release only) uses four repository secrets:
+#   ANDROID_KEYSTORE_BASE64  the .jks keystore, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD
+#   ANDROID_KEY_ALIAS
+#   ANDROID_KEY_PASSWORD
+# Every release must be signed with the same key, or phones refuse to update the app.
+name: Android
+
+on:
+  # No path filter on PRs: "Build APK" is a required check on main, so it must always report.
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      IS_RELEASE: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Android only installs an update when its versionCode is higher, so each build gets the run number.
+      - name: Set version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          node -e "
+            const fs = require('fs');
+            const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+            app.expo.android.versionCode = Number(process.env.GITHUB_RUN_NUMBER);
+            fs.writeFileSync('app.json', JSON.stringify(app, null, 2));
+          "
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building $VERSION (versionCode $GITHUB_RUN_NUMBER)"
+
+      # The android/ folder is generated from app.json (Continuous Native Generation), never committed.
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build release APK
+        working-directory: android
+        run: |
+          # Pull requests build for modern phones only (arm64), which is much faster.
+          if [ "$IS_RELEASE" = "true" ]; then ARCHS="armeabi-v7a,arm64-v8a,x86_64"; else ARCHS="arm64-v8a"; fi
+          ./gradlew assembleRelease -PreactNativeArchitectures="$ARCHS" --no-daemon
+
+      - name: Sign APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          OUT="streak-${{ steps.version.outputs.version }}-${GITHUB_RUN_NUMBER}.apk"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "$IS_RELEASE" = "true" ]; then
+              echo "::error::Release signing secrets are missing. Add ANDROID_KEYSTORE_BASE64 and the other secrets listed at the top of this workflow."
+              exit 1
+            fi
+            # Pull requests from forks can't read secrets: keep the debug-key signature for testing.
+            echo "::warning::No signing key available; this test APK is signed with the debug key."
+            cp "$APK" "$OUT"
+          else
+            BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            "$BUILD_TOOLS/zipalign" -f -p 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS/apksigner" sign \
+              --ks "$RUNNER_TEMP/release.jks" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --ks-key-alias "$KEY_ALIAS" \
+              --key-pass env:KEY_PASSWORD \
+              --out "$OUT" "$RUNNER_TEMP/aligned.apk"
+            "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT" | head -3
+            rm "$RUNNER_TEMP/release.jks"
+          fi
+          echo "APK=$OUT" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: streak-apk
+          path: ${{ env.APK }}
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: streak-apk
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.build.outputs.version }}-build.${{ github.run_number }}
+        run: |
+          gh release create "$TAG" ./*.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Streak ${{ needs.build.outputs.version }} (build ${{ github.run_number }})" \
+            --generate-notes
