@@ -6,7 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { SplashOverlay } from '@/components/splash-overlay';
 import { listHabits, migrateDbIfNeeded } from '@/lib/db';
 import { PaletteProvider, usePalette } from '@/theme/m3';
 
@@ -58,7 +58,7 @@ function App() {
     <SQLiteProvider databaseName="streak.db" onInit={initDb}>
       <ThemeProvider value={theme}>
         <StatusBar style="auto" />
-        <AnimatedSplashOverlay />
+        <SplashOverlay />
         <Stack
           screenOptions={{
             headerShadowVisible: false,

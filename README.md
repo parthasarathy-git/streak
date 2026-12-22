@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/images/logo.svg" width="112" alt="Streak logo: an ember cookie shape with a check mark"></p>
+
 # Streak
 
 A habit tracker for Android that keeps your chain unbroken. Build the habits you want and quit the ones you don't. Everything stays on your phone.
@@ -93,3 +95,7 @@ docs/           Design notes and plans
 `main` is protected: changes go in through a pull request, and both "Lint, typecheck, test" and "Build APK" must pass before merging.
 
 Release APKs are signed with a key stored in the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`. Every release must use the same key, or phones refuse to install the update.
+
+## License
+
+[MIT](LICENSE) © 2026 Parthasarathy Venkidusamy M
