@@ -1,7 +1,7 @@
 import { Text as ComposeText, SegmentedButton, SingleChoiceSegmentedButtonRow, Switch } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Linking, ScrollView, StyleSheet, View } from 'react-native';
@@ -25,6 +25,7 @@ const THEME_MODES: { mode: ThemeMode; label: string }[] = [
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
+  const router = useRouter();
   const c = usePalette();
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -158,6 +159,12 @@ export default function SettingsScreen() {
             </GroupedList>
 
             <GroupedList title="About">
+              <ListRow
+                title="What's new"
+                supporting="Changes in each version"
+                onPress={() => router.push('/changelog')}
+                trailing={<Icon name="chevronRight" color={c.onSurfaceVariant} />}
+              />
               <ListRow
                 title="Source code"
                 supporting="github.com/parxtaa/streak"

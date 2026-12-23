@@ -64,6 +64,11 @@ jobs:
             echo "::error::Version '$VERSION' must look like 1.2.0 (tag v1.2.0)."
             exit 1
           fi
+          # A release must have its changelog entry, which the app shows under What's new.
+          if [ "$IS_RELEASE" = "true" ] && ! node scripts/changelog.js --require-version "$VERSION"; then
+            echo "::error::Add a $VERSION entry to src/lib/changelog.json and run npm run changelog before tagging."
+            exit 1
+          fi
           VERSION="$VERSION" node -e "
             const fs = require('fs');
             const app = JSON.parse(fs.readFileSync('app.json', 'utf8'));
