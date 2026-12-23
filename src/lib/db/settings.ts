@@ -1,3 +1,5 @@
+import type { AvailableUpdate } from '@/lib/updates';
+
 import type { Db } from './db';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
@@ -18,6 +20,12 @@ export interface Settings {
   wallpaperColors: boolean;
   /** Id of the colour preset used when wallpaper colours are off or unavailable. */
   colorPreset: string;
+  /** When the last automatic update check ran (ISO time), or null if never. */
+  lastUpdateCheck: string | null;
+  /** The update version the user dismissed; its banner stays hidden until a newer one. */
+  dismissedUpdate: string | null;
+  /** The newer release the last check found, so the banner survives a restart until the next check. */
+  pendingUpdate: AvailableUpdate | null;
 }
 
 const DEFAULTS: Settings = {
@@ -28,6 +36,9 @@ const DEFAULTS: Settings = {
   pureBlack: false,
   wallpaperColors: true,
   colorPreset: 'ember',
+  lastUpdateCheck: null,
+  dismissedUpdate: null,
+  pendingUpdate: null,
 };
 
 const KEYS: Record<keyof Settings, string> = {
@@ -38,6 +49,9 @@ const KEYS: Record<keyof Settings, string> = {
   pureBlack: 'pure_black',
   wallpaperColors: 'wallpaper_colors',
   colorPreset: 'color_preset',
+  lastUpdateCheck: 'last_update_check',
+  dismissedUpdate: 'dismissed_update',
+  pendingUpdate: 'pending_update',
 };
 
 export async function getSettings(db: Db): Promise<Settings> {
