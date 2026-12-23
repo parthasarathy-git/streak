@@ -78,6 +78,7 @@ export function QuitRow({ item, onOpen, onSlip }: { item: QuitItem; onOpen: () =
       }
       title={habit.name}
       supporting={p.message}
+      wrapSupporting
       below={<ProgressLine progress={p.progress} label={p.label} />}
       trailing={
         <View style={styles.quitTrailing}>

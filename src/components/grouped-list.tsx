@@ -45,6 +45,7 @@ export function ListRow({
   leading,
   title,
   supporting,
+  wrapSupporting = false,
   below,
   trailing,
   onPress,
@@ -55,6 +56,8 @@ export function ListRow({
   leading?: ReactNode;
   title: string;
   supporting?: string;
+  /** Let the supporting text run onto more lines instead of cutting it off. For short text beside a wide trailing slot. */
+  wrapSupporting?: boolean;
   below?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
@@ -77,7 +80,11 @@ export function ListRow({
           {title}
         </M3Text>
         {supporting && (
-          <M3Text variant="bodyMedium" color={c.onSurfaceVariant} numberOfLines={1}>
+          <M3Text
+            variant="bodyMedium"
+            color={c.onSurfaceVariant}
+            numberOfLines={wrapSupporting ? undefined : 1}
+            textBreakStrategy="balanced">
             {supporting}
           </M3Text>
         )}
