@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in Streak doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Streak keeps all your data on your phone, so nothing reaches me unless you write it here. Leave out habit names or notes you'd rather keep private.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What went wrong, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: How to make it happen again, if you know.
+      placeholder: |
+        1. Open a habit
+        2. Tap Check in
+        3. …
+  - type: input
+    id: app-version
+    attributes:
+      label: Streak version
+      description: At the bottom of Settings, for example 1.1.0 (build 12).
+    validations:
+      required: true
+  - type: input
+    id: android
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 8, Android 16
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: Drag files here if they help show the problem.
