@@ -35,3 +35,16 @@ export function untilNextDay(currentMs: number): { progress: number; nextDay: nu
   const nextDay = Math.floor(t / DAY) + 1;
   return { progress: intoDay / DAY, nextDay, label: `${time} to day ${nextDay}` };
 }
+
+/** Minutes after midnight (as reminders store them) as a clock time in the phone's style, e.g. "8:00 PM". */
+export function formatTimeOfDay(minutes: number): string {
+  return new Date(2000, 0, 1, Math.floor(minutes / 60), minutes % 60).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
+/** The time of day of a picked time, as minutes after midnight on the phone's clock. */
+export function minutesOfDay(time: Date): number {
+  return time.getHours() * 60 + time.getMinutes();
+}

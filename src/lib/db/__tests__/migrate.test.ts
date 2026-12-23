@@ -1,4 +1,4 @@
-import { migrateDbIfNeeded, SCHEMA_VERSION } from '../migrate';
+import { MIGRATIONS, migrateDbIfNeeded, SCHEMA_VERSION } from '../migrate';
 import { openTestDb } from '../test-db';
 
 describe('migrateDbIfNeeded', () => {
@@ -9,7 +9,7 @@ describe('migrateDbIfNeeded', () => {
     const tables = await db.getAllAsync<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name", [],
     );
-    expect(tables.map((t) => t.name)).toEqual(['events', 'habits']);
+    expect(tables.map((t) => t.name)).toEqual(['events', 'habits', 'settings']);
     expect(await db.getFirstAsync('PRAGMA user_version', [])).toEqual({ user_version: SCHEMA_VERSION });
   });
 
@@ -24,6 +24,19 @@ describe('migrateDbIfNeeded', () => {
     const db = openTestDb();
     await migrateDbIfNeeded(db);
     expect(await db.getFirstAsync('PRAGMA foreign_keys', [])).toEqual({ foreign_keys: 1 });
+  });
+
+  it('upgrades a v1 database to the latest version and keeps its data', async () => {
+    const db = openTestDb();
+    await db.execAsync(MIGRATIONS[0]);
+    await db.execAsync('PRAGMA user_version = 1');
+    await db.runAsync(
+      "INSERT INTO habits (id, name, type, target_kind, created_utc, created_local_date) VALUES ('h1', 'Read', 'build', 'daily', 1, '2026-01-01')",
+      [],
+    );
+    await migrateDbIfNeeded(db);
+    expect(await db.getFirstAsync('SELECT name, reminder_minutes FROM habits', [])).toEqual({ name: 'Read', reminder_minutes: null });
+    expect(await db.getFirstAsync('PRAGMA user_version', [])).toEqual({ user_version: SCHEMA_VERSION });
   });
 
   it('never stores a streak count', async () => {

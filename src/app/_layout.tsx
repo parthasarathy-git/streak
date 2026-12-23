@@ -6,6 +6,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { ReminderBridge } from '@/components/reminder-bridge';
 import { SplashOverlay } from '@/components/splash-overlay';
 import { listHabits, migrateDbIfNeeded } from '@/lib/db';
 import { PaletteProvider, usePalette } from '@/theme/m3';
@@ -59,6 +60,7 @@ function App() {
       <ThemeProvider value={theme}>
         <StatusBar style="auto" />
         <SplashOverlay />
+        <ReminderBridge />
         <Stack
           screenOptions={{
             headerShadowVisible: false,
@@ -72,6 +74,7 @@ function App() {
           <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="habit/[id]" options={{ title: '' }} />
           <Stack.Screen name="archived" options={{ title: 'Archived' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         </Stack>
       </ThemeProvider>
     </SQLiteProvider>

@@ -5,6 +5,8 @@ interface HabitMeta {
   createdUtc: number;
   createdLocalDate: LocalDate;
   archivedUtc: number | null;
+  /** Minutes after local midnight for this habit's own reminder, or null when it has none. */
+  reminderMinutes: number | null;
 }
 
 export type StoredBuildHabit = BuildHabit & HabitMeta;

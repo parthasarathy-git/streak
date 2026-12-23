@@ -12,6 +12,7 @@ interface HabitRow {
   created_utc: number;
   created_local_date: string;
   archived_utc: number | null;
+  reminder_minutes: number | null;
 }
 
 function toHabit(r: HabitRow): StoredHabit {
@@ -21,6 +22,7 @@ function toHabit(r: HabitRow): StoredHabit {
     createdUtc: r.created_utc,
     createdLocalDate: r.created_local_date,
     archivedUtc: r.archived_utc,
+    reminderMinutes: r.reminder_minutes,
   };
   if (r.type === 'quit') return { ...meta, type: 'quit', startUtc: r.start_utc! };
   return {
@@ -69,6 +71,11 @@ export async function listHabits(db: Db, options: { includeArchived?: boolean } 
 
 export async function renameHabit(db: Db, id: string, name: string): Promise<void> {
   await db.runAsync('UPDATE habits SET name = ? WHERE id = ?', [cleanName(name), id]);
+}
+
+/** Sets this habit's daily reminder time (minutes after local midnight), or turns it off with null. */
+export async function setHabitReminder(db: Db, id: string, minutes: number | null): Promise<void> {
+  await db.runAsync('UPDATE habits SET reminder_minutes = ? WHERE id = ?', [minutes, id]);
 }
 
 /** Hides a habit but keeps all its history. */

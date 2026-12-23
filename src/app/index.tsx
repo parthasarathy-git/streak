@@ -112,6 +112,16 @@ export default function HabitsScreen() {
         </M3Text>
       </Animated.View>
 
+      {/* Above both title bars, so it stays put while they cross-fade. */}
+      <Pressable
+        onPress={() => router.push('/settings')}
+        accessibilityRole="button"
+        accessibilityLabel="Settings"
+        android_ripple={{ color: c.onSurface, borderless: true, radius: 24 }}
+        style={[styles.settings, { top: insets.top + 8 }]}>
+        <Icon name="settings" color={c.onSurfaceVariant} />
+      </Pressable>
+
       <FabMenu
         label="New habit"
         bottom={fabBottom}
@@ -130,6 +140,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { paddingHorizontal: 16, gap: 24, flexGrow: 1 },
   titleBlock: { paddingHorizontal: 8, gap: 4 },
+  settings: { position: 'absolute', right: 8, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 32 },
   center: { textAlign: 'center' },
   archivedLink: {

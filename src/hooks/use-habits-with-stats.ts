@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 
 import { useNow, useWeekStart } from '@/hooks/use-now';
 import { getHabit, listArchivedHabits, listEvents, listHabits, type StoredBuildHabit, type StoredHabit, type StoredQuitHabit } from '@/lib/db';
+import { requestReminderSync } from '@/lib/notifications';
 import { buildStats, quitStats, type BuildStats, type HabitEvent, type Moment, type QuitStats, type Weekday } from '@/lib/streak';
 
 export type HabitWithStats =
@@ -35,6 +36,8 @@ export function useHabitsWithStats() {
     setLoaded(await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) }))));
     setArchivedCount((await listArchivedHabits(db)).length);
     refreshNow();
+    // Any change that reloads habits may change which reminders are needed.
+    requestReminderSync(db);
   }, [db, refreshNow]);
 
   useFocusEffect(
@@ -58,6 +61,8 @@ export function useArchivedHabits() {
     const habits = await listArchivedHabits(db);
     setLoaded(await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) }))));
     refreshNow();
+    // Any change that reloads habits may change which reminders are needed.
+    requestReminderSync(db);
   }, [db, refreshNow]);
 
   useFocusEffect(
@@ -81,6 +86,7 @@ export function useHabitWithStats(id: string) {
     const habit = await getHabit(db, id);
     setLoaded(habit ? { habit, events: await listEvents(db, id) } : null);
     refreshNow();
+    requestReminderSync(db);
   }, [db, id, refreshNow]);
 
   useFocusEffect(

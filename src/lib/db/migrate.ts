@@ -4,7 +4,7 @@ import type { Db } from './db';
  * Each entry upgrades the schema by one version. Never edit a migration that has shipped:
  * phones that already ran it won't run it again. Add a new entry instead.
  */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   // v1: habits and their events. Streaks are never stored, only computed from events.
   `
   CREATE TABLE habits (
@@ -37,6 +37,16 @@ const MIGRATIONS: string[] = [
   );
 
   CREATE INDEX events_by_habit ON events (habit_id, utc);
+  `,
+  // v2: reminders. A habit's own reminder time (minutes after local midnight, NULL = off),
+  // and app settings as key/value pairs.
+  `
+  ALTER TABLE habits ADD COLUMN reminder_minutes INTEGER CHECK (reminder_minutes BETWEEN 0 AND 1439);
+
+  CREATE TABLE settings (
+    key TEXT PRIMARY KEY NOT NULL,
+    value TEXT NOT NULL
+  );
   `,
 ];
 

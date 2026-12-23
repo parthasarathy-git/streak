@@ -10,10 +10,11 @@ import { CheckButton } from '@/components/check-button';
 import { GroupedList, ListRow } from '@/components/grouped-list';
 import { plural } from '@/components/habit-rows';
 import { MonthCalendar } from '@/components/month-calendar';
+import { ReminderRow } from '@/components/reminder-row';
 import { useHabitActions } from '@/hooks/use-habit-actions';
 import { useHabitWithStats, type HabitWithStats } from '@/hooks/use-habits-with-stats';
 import { monthOf, type YearMonth } from '@/lib/calendar';
-import { archiveHabit, deleteHabit, renameHabit, restoreHabit } from '@/lib/db';
+import { archiveHabit, deleteHabit, renameHabit, restoreHabit, setHabitReminder } from '@/lib/db';
 import { formatElapsed, targetLabel, untilNextDay } from '@/lib/format';
 import { MAX_NAME_LENGTH, toHabitName } from '@/lib/habit-form';
 import { captureMoment } from '@/lib/streak';
@@ -168,6 +169,17 @@ export default function HabitScreen() {
 
         <GroupedList title="Manage">
           <ListRow title="Rename" supporting={habit.name} onPress={() => setDraftName(habit.name)} />
+          {habit.type === 'build' && !archived && (
+            <ReminderRow
+              title="Reminder"
+              minutes={habit.reminderMinutes}
+              onLabel={(time) => `${time}, until it's done`}
+              onChange={async (m) => {
+                await setHabitReminder(db, habit.id, m);
+                await reload();
+              }}
+            />
+          )}
           {archived ? (
             <ListRow title="Restore" supporting="Put it back on Today with its history" titleColor={c.primary} onPress={restore} />
           ) : (
