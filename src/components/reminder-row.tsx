@@ -71,6 +71,8 @@ export function ReminderRow({
         <M3Host matchContents>
           <TimePickerDialog
             initialDate={initial.toISOString()}
+            variant="input"
+            showVariantToggle
             confirmButtonLabel="Set"
             onDateSelected={(t) => {
               setPicking(false);
