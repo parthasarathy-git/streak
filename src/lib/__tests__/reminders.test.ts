@@ -9,8 +9,9 @@ const local = (y: number, mo: number, d: number, h: number, mi = 0) => new Date(
 const now = captureMoment(local(2026, 12, 23, 9));
 const MONDAY = 1;
 
-const off: Settings = { dailyReminderMinutes: null, showNames: false, updateChecks: true };
-const daily8pm: Settings = { ...off, dailyReminderMinutes: 20 * 60 };
+type ReminderSettings = Pick<Settings, 'dailyReminderMinutes' | 'showNames'>;
+const off: ReminderSettings = { dailyReminderMinutes: null, showNames: false };
+const daily8pm: ReminderSettings = { ...off, dailyReminderMinutes: 20 * 60 };
 
 let n = 0;
 function item(name: string, over: Partial<StoredBuildHabit> = {}, stats: Partial<BuildStats> = {}): ReminderItem {
@@ -30,7 +31,7 @@ function item(name: string, over: Partial<StoredBuildHabit> = {}, stats: Partial
     stats: { unit: 'day', current: 0, best: 0, totalDays: 0, doneToday: false, ...stats },
   };
 }
-const plan = (items: ReminderItem[], settings: Settings, days = 3) => planReminders(items, settings, now, MONDAY, days);
+const plan = (items: ReminderItem[], settings: ReminderSettings, days = 3) => planReminders(items, settings, now, MONDAY, days);
 
 describe('planReminders: daily reminder', () => {
   it('schedules nothing when reminders are off', () => {

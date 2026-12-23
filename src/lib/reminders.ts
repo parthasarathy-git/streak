@@ -51,7 +51,7 @@ function namesLeft(names: string[]): string {
  */
 export function planReminders(
   items: ReminderItem[],
-  settings: Settings,
+  settings: Pick<Settings, 'dailyReminderMinutes' | 'showNames'>,
   now: Moment,
   weekStartsOn: Weekday,
   days = PLAN_DAYS,

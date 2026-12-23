@@ -1,5 +1,7 @@
 import type { Db } from './db';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 /** App-wide preferences. Stored as text key/value rows so adding one needs no migration. */
 export interface Settings {
   /** Minutes after local midnight for the daily reminder, or null when it's off. */
@@ -8,14 +10,34 @@ export interface Settings {
   showNames: boolean;
   /** Check GitHub for a newer release once a day. */
   updateChecks: boolean;
+  /** Follow the phone's light/dark setting, or force one. */
+  themeMode: ThemeMode;
+  /** True black backgrounds in dark mode, for AMOLED screens. */
+  pureBlack: boolean;
+  /** Take the colours from the wallpaper (Android 12+) instead of a preset. */
+  wallpaperColors: boolean;
+  /** Id of the colour preset used when wallpaper colours are off or unavailable. */
+  colorPreset: string;
 }
 
-const DEFAULTS: Settings = { dailyReminderMinutes: null, showNames: false, updateChecks: true };
+const DEFAULTS: Settings = {
+  dailyReminderMinutes: null,
+  showNames: false,
+  updateChecks: true,
+  themeMode: 'system',
+  pureBlack: false,
+  wallpaperColors: true,
+  colorPreset: 'ember',
+};
 
 const KEYS: Record<keyof Settings, string> = {
   dailyReminderMinutes: 'daily_reminder_minutes',
   showNames: 'show_names_in_notifications',
   updateChecks: 'update_checks',
+  themeMode: 'theme_mode',
+  pureBlack: 'pure_black',
+  wallpaperColors: 'wallpaper_colors',
+  colorPreset: 'color_preset',
 };
 
 export async function getSettings(db: Db): Promise<Settings> {

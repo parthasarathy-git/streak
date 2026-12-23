@@ -1,22 +1,84 @@
 import { Host, isDynamicColorAvailable, useMaterialColors, type HostProps, type MaterialColors } from '@expo/ui/jetpack-compose';
-import { createContext, useContext, type ReactNode } from 'react';
-import { StyleSheet, Text, useColorScheme, type TextProps, type TextStyle } from 'react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Appearance, StyleSheet, Text, useColorScheme, type TextProps, type TextStyle } from 'react-native';
 
-/**
- * Colours: Material You. On Android 12+ the palette comes from the phone's wallpaper;
- * older phones get a palette generated from this marker-ember seed instead.
- */
-export const SEED_COLOR = '#C4501C';
-const seedColor = isDynamicColorAvailable ? undefined : SEED_COLOR;
+import { getSettings, updateSettings, type Settings, type ThemeMode } from '@/lib/db';
+import { PURE_BLACK, themeSeed } from '@/theme/presets';
+
+export { isDynamicColorAvailable };
 
 export type Palette = MaterialColors;
 
+/** The appearance choices from Settings. */
+export type AppearancePrefs = Pick<Settings, 'themeMode' | 'pureBlack' | 'wallpaperColors' | 'colorPreset'>;
+
+type AppearanceValue = {
+  prefs: AppearancePrefs;
+  setPrefs: (patch: Partial<AppearancePrefs>) => void;
+};
+
+const AppearanceContext = createContext<AppearanceValue | null>(null);
 const PaletteContext = createContext<Palette | null>(null);
 
-/** Reads the palette from native code once per render of the app root, not in every component. */
-export function PaletteProvider({ children }: { children: ReactNode }) {
+/**
+ * Forces light or dark for the whole app, native views included, or follows the phone.
+ * Every useColorScheme() then returns the chosen scheme.
+ */
+function applyThemeMode(mode: ThemeMode) {
+  Appearance.setColorScheme(mode === 'system' ? 'auto' : mode);
+}
+
+/**
+ * Loads the saved appearance before rendering anything, so the first frame already has the
+ * right colours (the splash screen covers the wait). Must sit inside SQLiteProvider.
+ */
+export function AppearanceProvider({ children }: { children: ReactNode }) {
+  const db = useSQLiteContext();
+  const [prefs, setPrefsState] = useState<AppearancePrefs | null>(null);
+
+  useEffect(() => {
+    getSettings(db).then(({ themeMode, pureBlack, wallpaperColors, colorPreset }) => {
+      applyThemeMode(themeMode);
+      setPrefsState({ themeMode, pureBlack, wallpaperColors, colorPreset });
+    });
+  }, [db]);
+
+  if (!prefs) return null;
+
+  const setPrefs = (patch: Partial<AppearancePrefs>) => {
+    if (patch.themeMode) applyThemeMode(patch.themeMode);
+    setPrefsState({ ...prefs, ...patch });
+    updateSettings(db, patch).catch((e) => console.warn('[appearance] save failed', e));
+  };
+
+  return (
+    <AppearanceContext.Provider value={{ prefs, setPrefs }}>
+      <PaletteProvider>{children}</PaletteProvider>
+    </AppearanceContext.Provider>
+  );
+}
+
+export function useAppearance(): AppearanceValue {
+  const value = useContext(AppearanceContext);
+  if (!value) throw new Error('useAppearance must be used inside <AppearanceProvider>');
+  return value;
+}
+
+/** What both React Native views and native Compose views need to draw the same palette. */
+function useThemeInputs() {
+  const { prefs } = useAppearance();
   const colorScheme = useColorScheme() ?? undefined;
-  const palette = useMaterialColors({ colorScheme, seedColor });
+  const seedColor = themeSeed(prefs, isDynamicColorAvailable);
+  const colorOverrides = prefs.pureBlack && colorScheme === 'dark' ? PURE_BLACK : undefined;
+  return { colorScheme, seedColor, colorOverrides };
+}
+
+/** Reads the palette from native code once per render of the app root, not in every component. */
+function PaletteProvider({ children }: { children: ReactNode }) {
+  const { colorScheme, seedColor, colorOverrides } = useThemeInputs();
+  const base = useMaterialColors({ colorScheme, seedColor });
+  const palette = colorOverrides ? { ...base, ...colorOverrides } : base;
   return <PaletteContext.Provider value={palette}>{children}</PaletteContext.Provider>;
 }
 
@@ -28,8 +90,8 @@ export function usePalette(): Palette {
 
 /** Host for native Jetpack Compose views, themed with the same palette as the RN views. */
 export function M3Host(props: HostProps) {
-  const colorScheme = useColorScheme() ?? undefined;
-  return <Host colorScheme={colorScheme} seedColor={seedColor} {...props} />;
+  const { colorScheme, seedColor, colorOverrides } = useThemeInputs();
+  return <Host colorScheme={colorScheme} seedColor={seedColor} colorOverrides={colorOverrides} {...props} />;
 }
 
 /** Material 3 type scale (Roboto, the Android system font). */
