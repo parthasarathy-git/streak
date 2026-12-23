@@ -8,17 +8,18 @@ const days = (ms: number) => Math.floor(ms / DAY_MS);
  * affect them. A "day" is a full 24 hours.
  */
 export function quitStats(habit: QuitHabit, events: HabitEvent[], now: Moment): QuitStats {
-  if (now.utc <= habit.startUtc) {
+  const endUtc = Math.min(now.utc, habit.archivedUtc ?? Infinity);
+  if (endUtc <= habit.startUtc) {
     return { currentMs: 0, currentDays: 0, bestMs: 0, bestDays: 0, totalDays: 0, slipCount: 0 };
   }
 
   const slips = events
-    .filter((e) => e.kind === 'slip' && e.utc >= habit.startUtc && e.utc <= now.utc)
+    .filter((e) => e.kind === 'slip' && e.utc >= habit.startUtc && e.utc <= endUtc)
     .map((e) => e.utc)
     .sort((a, b) => a - b);
 
-  // Runs are the clean stretches between start, each slip, and now.
-  const boundaries = [habit.startUtc, ...slips, now.utc];
+  // Runs are the clean stretches between start, each slip, and now (or the archive moment).
+  const boundaries = [habit.startUtc, ...slips, endUtc];
   const runs = boundaries.slice(1).map((t, i) => t - boundaries[i]);
 
   const currentMs = runs[runs.length - 1];
