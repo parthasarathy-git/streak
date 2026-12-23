@@ -2,11 +2,14 @@ import { Switch } from '@expo/ui/jetpack-compose';
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GroupedList, ListRow } from '@/components/grouped-list';
+import { Icon } from '@/components/icons';
 import { ReminderRow } from '@/components/reminder-row';
+import { appVersionLabel, ISSUES_URL, REPO_URL } from '@/lib/app-info';
 import { getSettings, updateSettings, type Settings } from '@/lib/db';
 import { requestReminderSync } from '@/lib/notifications';
 import { M3Host, M3Text, usePalette } from '@/theme/m3';
@@ -55,6 +58,29 @@ export default function SettingsScreen() {
             <M3Text variant="bodySmall" color={c.onSurfaceVariant} style={styles.note}>
               Each habit can also have its own reminder. Open a habit and look under Manage.
             </M3Text>
+
+            <GroupedList title="About">
+              <ListRow
+                title="Source code"
+                supporting="github.com/parxtaa/streak"
+                onPress={() => Linking.openURL(REPO_URL)}
+                trailing={<Icon name="openInNew" size={20} color={c.onSurfaceVariant} />}
+              />
+              <ListRow
+                title="Report a problem"
+                supporting="Open an issue on GitHub"
+                onPress={() => Linking.openURL(ISSUES_URL)}
+                trailing={<Icon name="openInNew" size={20} color={c.onSurfaceVariant} />}
+              />
+            </GroupedList>
+
+            <View style={styles.about} accessible accessibilityLabel={`Streak, version ${appVersionLabel()}`}>
+              <Image source={require('@/assets/images/icon.png')} style={styles.logo} />
+              <M3Text variant="titleMedium" color={c.onSurface}>Streak</M3Text>
+              <M3Text variant="bodySmall" color={c.onSurfaceVariant} style={styles.version}>
+                Version {appVersionLabel()}
+              </M3Text>
+            </View>
           </>
         )}
       </ScrollView>
@@ -66,4 +92,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, gap: 8 },
   note: { paddingHorizontal: 16 },
+  about: { alignItems: 'center', gap: 4, marginTop: 24 },
+  logo: { width: 64, height: 64, borderRadius: 16, marginBottom: 8 },
+  version: { fontVariant: ['tabular-nums'] },
 });
