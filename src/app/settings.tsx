@@ -14,6 +14,7 @@ import { ReminderRow } from '@/components/reminder-row';
 import { appVersionLabel, ISSUES_URL, REPO_URL } from '@/lib/app-info';
 import { getSettings, updateSettings, type Settings, type ThemeMode } from '@/lib/db';
 import { requestReminderSync } from '@/lib/notifications';
+import { checkNow, installUpdate, useUpdateState } from '@/lib/update-store';
 import { isDynamicColorAvailable, M3Host, M3Text, useAppearance, usePalette } from '@/theme/m3';
 
 const THEME_MODES: { mode: ThemeMode; label: string }[] = [
@@ -29,6 +30,14 @@ export default function SettingsScreen() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const { prefs, setPrefs } = useAppearance();
   const showPresets = !isDynamicColorAvailable || !prefs.wallpaperColors;
+  const { available } = useUpdateState();
+  const [checkResult, setCheckResult] = useState<'checking' | 'up-to-date' | 'failed' | null>(null);
+
+  const runCheck = async () => {
+    setCheckResult('checking');
+    const result = await checkNow(db);
+    setCheckResult(result === 'available' ? null : result);
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -117,6 +126,36 @@ export default function SettingsScreen() {
             <M3Text variant="bodySmall" color={c.onSurfaceVariant} style={styles.note}>
               Each habit can also have its own reminder. Open a habit and look under Manage.
             </M3Text>
+
+            <GroupedList title="Updates">
+              <ListRow
+                title="Check automatically"
+                supporting="Once a day, from GitHub Releases"
+                onPress={() => change({ updateChecks: !settings.updateChecks })}
+                trailing={
+                  <M3Host matchContents>
+                    <Switch value={settings.updateChecks} onCheckedChange={(v) => change({ updateChecks: v })} />
+                  </M3Host>
+                }
+              />
+              {available ? (
+                <ListRow title={`Streak ${available.version} is available`} supporting="Tap to update" onPress={() => installUpdate()} />
+              ) : (
+                <ListRow
+                  title="Check now"
+                  supporting={
+                    checkResult === 'checking'
+                      ? 'Checking…'
+                      : checkResult === 'up-to-date'
+                        ? "You're up to date"
+                        : checkResult === 'failed'
+                          ? "Couldn't check for updates"
+                          : undefined
+                  }
+                  onPress={checkResult === 'checking' ? undefined : runCheck}
+                />
+              )}
+            </GroupedList>
 
             <GroupedList title="About">
               <ListRow

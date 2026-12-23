@@ -8,6 +8,7 @@ import { GroupedList } from '@/components/grouped-list';
 import { Icon } from '@/components/icons';
 import { BuildRow, QuitRow } from '@/components/habit-rows';
 import { TodayHero } from '@/components/today-hero';
+import { UpdateBanner } from '@/components/update-banner';
 import { dayName, useHabitActions } from '@/hooks/use-habit-actions';
 import { useHabitsWithStats } from '@/hooks/use-habits-with-stats';
 import { M3Text, usePalette } from '@/theme/m3';
@@ -47,6 +48,8 @@ export default function HabitsScreen() {
             {dayName(now.localDate)}
           </M3Text>
         </Animated.View>
+
+        <UpdateBanner />
 
         {items && items.length === 0 && (
           <View style={styles.empty}>

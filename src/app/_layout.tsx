@@ -8,6 +8,7 @@ import { useColorScheme } from 'react-native';
 
 import { ReminderBridge } from '@/components/reminder-bridge';
 import { SplashOverlay } from '@/components/splash-overlay';
+import { UpdateBridge } from '@/components/update-bridge';
 import { listHabits, migrateDbIfNeeded } from '@/lib/db';
 import { AppearanceProvider, usePalette } from '@/theme/m3';
 
@@ -63,6 +64,7 @@ function App() {
       <StatusBar style="auto" />
       <SplashOverlay />
       <ReminderBridge />
+      <UpdateBridge />
       <Stack
         screenOptions={{
           headerShadowVisible: false,
