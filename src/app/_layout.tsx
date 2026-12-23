@@ -79,6 +79,7 @@ function App() {
         <Stack.Screen name="habit/[id]" options={{ title: '' }} />
         <Stack.Screen name="archived" options={{ title: 'Archived' }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="changelog" options={{ title: "What's new" }} />
       </Stack>
     </ThemeProvider>
   );

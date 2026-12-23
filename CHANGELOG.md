@@ -1,0 +1,54 @@
+# Changelog
+
+What changed in each version of Streak. The app shows the same list under Settings → About → What's new.
+
+<!-- Generated from src/lib/changelog.json by `npm run changelog`. Edit that file, not this one. -->
+
+## Unreleased
+
+### New
+
+- What's new in Settings: see what changed in each version
+
+## [1.2.0] - 2026-12-23
+
+### New
+
+- Daily reminder at a time you choose. It only fires when something is still left today
+- Reminders for each build habit, until it's done for the day or the week's target is met
+- Reminders don't name your habits unless you turn that on
+- Type reminder times on the keyboard, or switch to the clock dial
+- Theme: follow the system, or always light or dark
+- Pure black backgrounds in dark mode, for AMOLED screens
+- Six colour presets, or keep the colours from your wallpaper
+- Update Streak from inside the app: a banner on Today offers each new version
+- About in Settings: the installed version, the source code, and a way to report a problem
+
+## [1.1.0] - 2026-12-23
+
+### Improved
+
+- Notes on quit habits show in full on Today instead of being cut off
+
+### Fixed
+
+- Archived quit habits kept counting. Their best run and clean days now stop when the habit is archived
+- Renaming a habit and going back without pressing ✓ lost the new name
+
+## [1.0.0] - 2026-12-22
+
+### New
+
+- Build habits, daily or a set number of times a week
+- Quit habits that count clean time until you log a slip
+- Check in with one tap, uncheck with another, and undo either way
+- Fill in any of the last 7 days from a habit's calendar
+- Slips keep your history: best run and total days stay
+- Progress toward 7-day milestones, with a note based on your real record
+- Rename, archive and restore habits
+- Material You colours from your wallpaper, in light and dark mode
+- A dark, minimal app icon
+
+[1.2.0]: https://github.com/parxtaa/streak/releases/tag/v1.2.0
+[1.1.0]: https://github.com/parxtaa/streak/releases/tag/v1.1.0
+[1.0.0]: https://github.com/parxtaa/streak/releases/tag/v1.0.0

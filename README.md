@@ -23,16 +23,24 @@ A habit tracker for Android that keeps your chain unbroken. Build the habits you
 - **Check in with one tap**, tap again to uncheck, and Undo either way. Forgot yesterday? Fill in any of the last 7 days from the habit's calendar.
 - **Slips don't erase history.** Logging a slip restarts the clock, but your best run and total days are kept. Slip straight from Today, or say it happened earlier.
 - **Rename, archive and restore.** Archived habits keep their full history and can come back to Today at any time.
-- **Material You.** Colours follow your wallpaper on Android 12 and later, in light and dark mode, with Material 3 Expressive motion.
-- **Private by design.** No account, no server, no analytics. Your habits live in a database on your phone.
+- **Reminders**
+  - A **daily reminder** at a time you choose, which only fires when something is still left today: "2 habits left today".
+  - A **reminder per build habit**, until it's done for the day, or the week's target is met.
+  - Notifications don't name your habits unless you turn that on.
+- **Make it yours.** Follow the system theme or always use light or dark, use **pure black** on AMOLED screens, and take colours from your wallpaper (Material You, Android 12+) or pick one of six presets. Material 3 Expressive motion throughout.
+- **Updates from inside the app.** When a new version is published, a banner on Today offers it: Streak downloads it and hands it to Android's installer.
+- **What's new.** Settings → About lists the changes in every version, also in [CHANGELOG.md](CHANGELOG.md).
+- **Private by design.** No account, no server, no analytics. Your habits live in a database on your phone. The only thing Streak asks the internet is whether a newer release exists on GitHub, once a day, and you can switch that off.
 
 ## Install
 
 1. On your Android phone, open the [latest release](https://github.com/parxtaa/streak/releases/latest) and download the `.apk` file.
 2. Open it. If Android asks, allow your browser or file manager to install unknown apps.
-3. Updates install over the previous version, and your habits are kept.
+3. That's it. From version 1.2.0 on, Streak tells you when a new version is out and updates itself: tap **Update** on the banner, and allow Streak to install apps the first time Android asks. Your habits are kept.
 
-Streak isn't on the Play Store yet.
+To check by hand, open Settings → Updates → **Check now**. You can also download any version from [Releases](https://github.com/parxtaa/streak/releases) and install it over the old one.
+
+Streak isn't on the Play Store yet. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version.
 
 ## How streaks are counted
 
@@ -55,6 +63,8 @@ npx expo start
 
 Scan the QR code with Expo Go to open the app on your phone. Saving a file reloads the app.
 
+In Expo Go, reminders use Expo Go's own notification channel, and **Update** opens the release page instead of installing, since there's no installed Streak to replace. To try the real update flow, install the test APK from a pull request's Android run.
+
 | Command | What it does |
 |---|---|
 | `npm test` | Run the Jest unit tests |
@@ -62,6 +72,7 @@ Scan the QR code with Expo Go to open the app on your phone. Saving a file reloa
 | `npx tsc --noEmit` | Typecheck |
 | `npx expo-doctor` | Check Expo dependencies and config |
 | `npx expo install <package>` | Add a package at the version that matches the SDK |
+| `npm run changelog` | Write `CHANGELOG.md` from `src/lib/changelog.json` |
 
 The `android/` folder is generated from `app.json` by `npx expo prebuild` and is never committed. Change native settings in `app.json` or with config plugins.
 
@@ -73,11 +84,17 @@ src/
   components/   Shared UI: check button, calendar, FAB menu, grouped list
   hooks/        Data loading, the clock, check-in and slip actions
   lib/
-    streak/     Streak rules as pure TypeScript, with tests
-    db/         SQLite schema, migrations and queries
-    progress.ts Milestones and the encouraging notes on Today
-  theme/        Material You palette, type scale and motion springs
-docs/           Design notes and plans
+    streak/            Streak rules as pure TypeScript, with tests
+    db/                SQLite schema, migrations, queries and settings
+    progress.ts        Milestones and the encouraging notes on Today
+    reminders.ts       Which reminders to schedule and their wording (pure, tested)
+    notifications.ts   Schedules those reminders with expo-notifications
+    updates.ts         Release version checks (pure, tested)
+    update-store.ts    Checks GitHub, downloads the APK, opens the installer
+    changelog.json     The changelog, shown in the app and written to CHANGELOG.md
+  theme/               Material You palette, colour presets, type scale and motion springs
+scripts/               Icon generator and changelog script
+docs/                  Design notes and plans
 ```
 
 ## CI/CD
@@ -88,13 +105,18 @@ docs/           Design notes and plans
 | [Android](.github/workflows/android.yml) | Pull requests | Builds a test APK and attaches it to the run under Artifacts |
 | [Android](.github/workflows/android.yml) | Version tag (`v1.2.0`) | Builds a signed APK and publishes it as a GitHub Release named after the tag |
 
-To release, tag the commit on `main` you want to ship:
+To release:
 
-```bash
-git checkout main && git pull
-git tag v1.2.0
-git push origin v1.2.0
-```
+1. In `src/lib/changelog.json`, rename the `Unreleased` entry to the new version and give it today's date. Run `npm run changelog` to update `CHANGELOG.md`, and merge that change into `main` through a pull request.
+2. Tag the commit on `main` you want to ship:
+
+   ```bash
+   git checkout main && git pull
+   git tag v1.3.0
+   git push origin v1.3.0
+   ```
+
+The release build stops if the changelog has no entry for the tag's version, because the app shows it under What's new. Once the release is published, installed copies of Streak find it on their next daily check.
 
 The tag sets the version name shown on the phone. Each build's version code is the workflow run number, which always goes up, so every release installs over the last.
 
