@@ -40,6 +40,8 @@ export interface QuitHabit {
   type: 'quit';
   /** When the user started quitting, UTC ms. */
   startUtc: number;
+  /** When it was archived, UTC ms: its clock stands still at this moment. Null or absent while active. */
+  archivedUtc?: number | null;
 }
 
 export type Habit = BuildHabit | QuitHabit;

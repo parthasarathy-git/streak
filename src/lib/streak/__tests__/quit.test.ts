@@ -64,4 +64,14 @@ describe('quit habit', () => {
   it('has zero stats before the start time', () => {
     expect(quitStats(habit, [], at('2026-01-01', '07:00'))).toMatchObject({ currentMs: 0, bestMs: 0, totalDays: 0 });
   });
+
+  it('stops counting when the habit is archived', () => {
+    const archived: QuitHabit = { ...habit, archivedUtc: at('2026-01-11', '08:00').utc };
+    const s = quitStats(archived, [slip('2026-01-04', '08:00')], at('2026-03-01', '08:00'));
+    expect(s).toMatchObject({ currentDays: 7, bestDays: 7, totalDays: 10, slipCount: 1 });
+  });
+
+  it('keeps counting while the habit is not archived', () => {
+    expect(quitStats({ ...habit, archivedUtc: null }, [], at('2026-01-11', '08:00')).currentDays).toBe(10);
+  });
 });
