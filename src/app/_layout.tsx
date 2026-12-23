@@ -6,9 +6,11 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { ReminderBridge } from '@/components/reminder-bridge';
 import { SplashOverlay } from '@/components/splash-overlay';
+import { UpdateBridge } from '@/components/update-bridge';
 import { listHabits, migrateDbIfNeeded } from '@/lib/db';
-import { PaletteProvider, usePalette } from '@/theme/m3';
+import { AppearanceProvider, usePalette } from '@/theme/m3';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -22,10 +24,13 @@ async function initDb(db: SQLiteDatabase) {
 }
 
 export default function RootLayout() {
+  // The database opens first (native splash still up), then the saved appearance loads, then the app.
   return (
-    <PaletteProvider>
-      <App />
-    </PaletteProvider>
+    <SQLiteProvider databaseName="streak.db" onInit={initDb}>
+      <AppearanceProvider>
+        <App />
+      </AppearanceProvider>
+    </SQLiteProvider>
   );
 }
 
@@ -55,25 +60,26 @@ function App() {
   };
 
   return (
-    <SQLiteProvider databaseName="streak.db" onInit={initDb}>
-      <ThemeProvider value={theme}>
-        <StatusBar style="auto" />
-        <SplashOverlay />
-        <Stack
-          screenOptions={{
-            headerShadowVisible: false,
-            // Every screen is opaque surface from its first frame, so nothing behind it shows.
-            contentStyle: { backgroundColor: c.surface },
-            // A push that slides over while the screen below eases back a little. Android's own
-            // default fades and zooms, which is what let the window flash through.
-            animation: 'ios_from_right',
-          }}>
-          <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
-          <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
-          <Stack.Screen name="habit/[id]" options={{ title: '' }} />
-          <Stack.Screen name="archived" options={{ title: 'Archived' }} />
-        </Stack>
-      </ThemeProvider>
-    </SQLiteProvider>
+    <ThemeProvider value={theme}>
+      <StatusBar style="auto" />
+      <SplashOverlay />
+      <ReminderBridge />
+      <UpdateBridge />
+      <Stack
+        screenOptions={{
+          headerShadowVisible: false,
+          // Every screen is opaque surface from its first frame, so nothing behind it shows.
+          contentStyle: { backgroundColor: c.surface },
+          // A push that slides over while the screen below eases back a little. Android's own
+          // default fades and zooms, which is what let the window flash through.
+          animation: 'ios_from_right',
+        }}>
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
+        <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="habit/[id]" options={{ title: '' }} />
+        <Stack.Screen name="archived" options={{ title: 'Archived' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      </Stack>
+    </ThemeProvider>
   );
 }

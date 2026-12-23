@@ -1,4 +1,4 @@
-import { formatCount, formatElapsed, targetLabel, untilNextDay } from '../format';
+import { formatCount, formatElapsed, formatTimeOfDay, minutesOfDay, targetLabel, untilNextDay } from '../format';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -46,5 +46,18 @@ describe('untilNextDay', () => {
     expect(untilNextDay(3 * DAY + 6 * HOUR)).toEqual({ progress: 0.25, nextDay: 4, label: '18h to day 4' });
     expect(untilNextDay(30 * MIN)).toEqual({ progress: 30 / 1440, nextDay: 1, label: '23h 30m to day 1' });
     expect(untilNextDay(DAY - 5 * MIN)).toMatchObject({ label: '5m to day 1' });
+  });
+});
+
+describe('time of day', () => {
+  it('shows minutes after midnight as a clock time', () => {
+    // The exact style (8:00 PM or 20:00) follows the phone's locale; the numbers don't.
+    expect(formatTimeOfDay(20 * 60)).toMatch(/^(8:00\s?(PM|pm|p\.m\.)|20:00)$/);
+    expect(formatTimeOfDay(7 * 60 + 5)).toMatch(/0?7:05/);
+  });
+
+  it('reads the time of day from a picked time', () => {
+    expect(minutesOfDay(new Date(2026, 0, 1, 20, 30))).toBe(1230);
+    expect(minutesOfDay(new Date(2026, 0, 1, 0, 0))).toBe(0);
   });
 });

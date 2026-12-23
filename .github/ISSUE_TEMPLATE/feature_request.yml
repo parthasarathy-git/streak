@@ -1,0 +1,20 @@
+name: Feature idea
+description: Suggest something Streak could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What you'd like to do
+      description: What you're trying to do with your habits, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How you picture it working, if you have something in mind.
+  - type: markdown
+    attributes:
+      value: |
+        Streak stays local only: no accounts, servers or analytics. Ideas that need those are unlikely to be added.

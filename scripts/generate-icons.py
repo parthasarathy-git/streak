@@ -127,6 +127,8 @@ if __name__ == "__main__":
     write_png(OUT / "android-icon-foreground.png", render(1024, 0.46))
     # Themed (monochrome) icon on Android 13+: the launcher tints the lines.
     write_png(OUT / "android-icon-monochrome.png", render(1024, 0.46, outline=WHITE, check=WHITE))
+    # Status bar icon for reminders: Android draws it as a white silhouette, so lines only.
+    write_png(OUT / "notification-icon.png", render(96, 0.86, outline=WHITE, check=WHITE))
     # Splash screen mark, on the grey splash background in app.json.
     write_png(OUT / "splash-icon.png", render(512, 0.92))
     write_png(OUT / "favicon.png", render(48, 0.8, background=GRAPHITE))

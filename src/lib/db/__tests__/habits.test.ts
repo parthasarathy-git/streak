@@ -1,6 +1,16 @@
 import { at } from '../../streak/test-utils';
 import { logCheckIn, listEvents } from '../events';
-import { archiveHabit, createHabit, deleteHabit, getHabit, listArchivedHabits, listHabits, renameHabit, restoreHabit } from '../habits';
+import {
+  archiveHabit,
+  createHabit,
+  deleteHabit,
+  getHabit,
+  listArchivedHabits,
+  listHabits,
+  renameHabit,
+  restoreHabit,
+  setHabitReminder,
+} from '../habits';
 import { migrateDbIfNeeded } from '../migrate';
 import { openTestDb } from '../test-db';
 
@@ -24,6 +34,7 @@ describe('habits', () => {
       createdUtc: now.utc,
       createdLocalDate: '2026-01-10',
       archivedUtc: null,
+      reminderMinutes: null,
     });
     expect(await getHabit(db, h.id)).toEqual(h);
   });
@@ -124,5 +135,14 @@ describe('archived habits', () => {
     expect((await listHabits(db)).map((x) => x.id)).toEqual([h.id]);
     expect(await listArchivedHabits(db)).toEqual([]);
     expect(await listEvents(db, h.id)).toHaveLength(1);
+  });
+
+  it('stores a reminder time per habit, or none', async () => {
+    const db = await freshDb();
+    const h = await createHabit(db, { type: 'build', name: 'Read', target: { kind: 'daily' } }, now);
+    await setHabitReminder(db, h.id, 7 * 60 + 30);
+    expect((await getHabit(db, h.id))?.reminderMinutes).toBe(450);
+    await setHabitReminder(db, h.id, null);
+    expect((await getHabit(db, h.id))?.reminderMinutes).toBeNull();
   });
 });
