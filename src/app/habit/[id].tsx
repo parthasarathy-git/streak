@@ -1,6 +1,6 @@
 import { AlertDialog, LinearWavyProgressIndicator, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
 import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -37,6 +37,22 @@ export default function HabitScreen() {
   // The name being edited in place, or null when not renaming.
   const [draftName, setDraftName] = useState<string | null>(null);
 
+  const commitName = async () => {
+    if (draftName === null || !item) return;
+    const name = toHabitName(draftName);
+    setDraftName(null);
+    if (!name) return tell('A habit needs a name');
+    if (name === item.habit.name) return;
+    await renameHabit(db, item.habit.id, name);
+    await reload();
+  };
+
+  // Going back closes the screen without the text field ever losing focus, so onBlur doesn't
+  // run. Hold the way out until the name is saved, so Today reloads with the new one.
+  usePreventRemove(draftName !== null, ({ repeat }) => {
+    commitName().finally(repeat);
+  });
+
   if (item === undefined) return <View style={[styles.container, { backgroundColor: c.surface }]} />;
   if (item === null) {
     return (
@@ -62,16 +78,6 @@ export default function HabitScreen() {
     await restoreHabit(db, habit.id);
     await reload();
     tell(`${habit.name} is back on Today`);
-  };
-
-  const commitName = async () => {
-    if (draftName === null) return;
-    const name = toHabitName(draftName);
-    setDraftName(null);
-    if (!name) return tell('A habit needs a name');
-    if (name === habit.name) return;
-    await renameHabit(db, habit.id, name);
-    await reload();
   };
 
   const archivedOn = archived
