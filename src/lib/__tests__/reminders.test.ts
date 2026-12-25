@@ -1,5 +1,5 @@
-import type { Settings, StoredBuildHabit } from '../db';
-import { planReminders, type ReminderItem } from '../reminders';
+import type { Settings, StoredBuildHabit, Task } from '../db';
+import { MAX_TASK_REMINDERS, planReminders, planTaskReminders, type ReminderItem } from '../reminders';
 import { captureMoment } from '../streak/dates';
 import type { BuildStats } from '../streak/types';
 
@@ -93,5 +93,45 @@ describe('planReminders: per-habit reminder', () => {
 
   it('plans 14 days by default', () => {
     expect(planReminders([item('Read')], daily8pm, now, MONDAY)).toHaveLength(14);
+  });
+});
+
+describe('planTaskReminders', () => {
+  const task = (id: string, over: Partial<Task> = {}): Task => ({
+    id,
+    title: 'Pay rent',
+    note: '',
+    dueDate: '2026-12-23',
+    dueMinutes: 18 * 60,
+    createdUtc: 0,
+    createdLocalDate: '2026-12-01',
+    doneUtc: null,
+    doneLocalDate: null,
+    ...over,
+  });
+
+  it('fires at the due time without the title by default, and opens Tasks', () => {
+    expect(planTaskReminders([task('a')], false, now)).toEqual([
+      { id: 'task-a', at: local(2026, 12, 23, 18), title: 'Streak', body: 'A task is due', url: '/tasks' },
+    ]);
+    expect(planTaskReminders([task('a')], true, now)[0].body).toBe('Pay rent');
+  });
+
+  it('skips tasks that are done, have no time, or are already past', () => {
+    const skipped = [
+      task('done', { doneUtc: 1, doneLocalDate: '2026-12-22' }),
+      task('untimed', { dueMinutes: null }),
+      task('undated', { dueDate: null, dueMinutes: null }),
+      task('past', { dueMinutes: 8 * 60 }),
+      task('this minute', { dueMinutes: 9 * 60 }),
+    ];
+    expect(planTaskReminders(skipped, false, now)).toEqual([]);
+  });
+
+  it('keeps only the soonest when there are too many for Android', () => {
+    const many = Array.from({ length: MAX_TASK_REMINDERS + 5 }, (_, i) => task(`t${i}`, { dueDate: '2026-12-30', dueMinutes: 1000 - i }));
+    const p = planTaskReminders(many, false, now);
+    expect(p).toHaveLength(MAX_TASK_REMINDERS);
+    expect(p[0].id).toBe(`task-t${MAX_TASK_REMINDERS + 4}`);
   });
 });

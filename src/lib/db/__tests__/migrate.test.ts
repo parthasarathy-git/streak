@@ -9,7 +9,7 @@ describe('migrateDbIfNeeded', () => {
     const tables = await db.getAllAsync<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name", [],
     );
-    expect(tables.map((t) => t.name)).toEqual(['events', 'habits', 'settings']);
+    expect(tables.map((t) => t.name)).toEqual(['events', 'habits', 'settings', 'tasks']);
     expect(await db.getFirstAsync('PRAGMA user_version', [])).toEqual({ user_version: SCHEMA_VERSION });
   });
 
@@ -37,6 +37,22 @@ describe('migrateDbIfNeeded', () => {
     await migrateDbIfNeeded(db);
     expect(await db.getFirstAsync('SELECT name, reminder_minutes FROM habits', [])).toEqual({ name: 'Read', reminder_minutes: null });
     expect(await db.getFirstAsync('PRAGMA user_version', [])).toEqual({ user_version: SCHEMA_VERSION });
+  });
+
+  it('upgrades a v2 database to add tasks and keeps habits and settings', async () => {
+    const db = openTestDb();
+    await db.execAsync(MIGRATIONS[0]);
+    await db.execAsync(MIGRATIONS[1]);
+    await db.execAsync('PRAGMA user_version = 2');
+    await db.runAsync(
+      "INSERT INTO habits (id, name, type, target_kind, created_utc, created_local_date) VALUES ('h1', 'Read', 'build', 'daily', 1, '2026-01-01')",
+      [],
+    );
+    await db.runAsync("INSERT INTO settings (key, value) VALUES ('app_style', '\"dots\"')", []);
+    await migrateDbIfNeeded(db);
+    expect(await db.getFirstAsync('SELECT count(*) AS n FROM tasks', [])).toEqual({ n: 0 });
+    expect(await db.getFirstAsync('SELECT name FROM habits', [])).toEqual({ name: 'Read' });
+    expect(await db.getFirstAsync('SELECT value FROM settings', [])).toEqual({ value: '"dots"' });
   });
 
   it('never stores a streak count', async () => {

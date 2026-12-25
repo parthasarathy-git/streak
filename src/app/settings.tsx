@@ -104,8 +104,9 @@ export default function SettingsScreen() {
                 onChange={(m) => change({ dailyReminderMinutes: m })}
               />
               <ListRow
-                title="Show habit names"
-                supporting="In reminder notifications"
+                title="Show names"
+                supporting="Of habits and tasks, in reminder notifications"
+                wrapSupporting
                 onPress={() => change({ showNames: !settings.showNames })}
                 trailing={
                   <M3Host matchContents>
@@ -115,7 +116,7 @@ export default function SettingsScreen() {
               />
             </GroupedList>
             <M3Text variant="bodySmall" color={c.onSurfaceVariant} style={styles.note}>
-              Each habit can also have its own reminder. Open a habit and look under Manage.
+              Each habit can also have its own reminder. Open a habit and look under Manage. A task reminds you when you give it a time.
             </M3Text>
 
             <GroupedList title="Updates">

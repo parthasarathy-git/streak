@@ -8,7 +8,7 @@ import { requestReminderSync } from '@/lib/notifications';
 
 /**
  * Keeps reminders in step with the app: rebuilds them whenever the app comes back to the
- * foreground (the day may have changed), and opens Today when a reminder is tapped.
+ * foreground (the day may have changed), and opens the reminder's tab when one is tapped.
  * Renders nothing; mount once inside the database provider.
  */
 export function ReminderBridge() {
@@ -18,12 +18,17 @@ export function ReminderBridge() {
   useEffect(() => {
     requestReminderSync(db);
     const appState = AppState.addEventListener('change', (state) => state === 'active' && requestReminderSync(db));
-    const taps = Notifications.addNotificationResponseReceivedListener(() => router.navigate('/'));
-    return () => {
-      appState.remove();
-      taps.remove();
-    };
-  }, [db, router]);
+    return () => appState.remove();
+  }, [db]);
+
+  // Also covers the tap that started the app, which a listener could miss.
+  const tapped = Notifications.useLastNotificationResponse();
+  useEffect(() => {
+    if (!tapped) return;
+    router.navigate(tapped.notification.request.content.data?.url === '/tasks' ? '/tasks' : '/');
+    // Handled: don't open it again if this mounts a second time.
+    Notifications.clearLastNotificationResponse();
+  }, [tapped, router]);
 
   return null;
 }

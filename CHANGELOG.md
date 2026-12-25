@@ -4,6 +4,13 @@ What changed in each version of Streak. The app shows the same list under Settin
 
 <!-- Generated from src/lib/changelog.json by `npm run changelog`. Edit that file, not this one. -->
 
+## Unreleased
+
+### New
+
+- Tasks, in their own tab: things to do once, with an optional note, date and time. They're sorted into overdue, today, upcoming and no date, and never affect your streaks
+- Give a task a time and Streak reminds you. The reminder doesn't name the task unless you turn on Show names
+
 ## [1.3.0] - 2026-12-25
 
 ### New

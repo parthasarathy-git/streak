@@ -17,6 +17,24 @@ export type NewHabit =
   | { type: 'build'; name: string; target: BuildTarget }
   | { type: 'quit'; name: string; startUtc: number };
 
+/** Something to do once. Anything recurring is a habit. */
+export interface Task {
+  id: string;
+  title: string;
+  /** Empty when there is none. */
+  note: string;
+  /** The day it's due on the phone's calendar, or null for no date. */
+  dueDate: LocalDate | null;
+  /** Minutes after midnight on `dueDate`, or null for any time that day. */
+  dueMinutes: number | null;
+  createdUtc: number;
+  createdLocalDate: LocalDate;
+  doneUtc: number | null;
+  doneLocalDate: LocalDate | null;
+}
+
+export type NewTask = Pick<Task, 'title' | 'note' | 'dueDate' | 'dueMinutes'>;
+
 type ValidationReason = Extract<ValidationResult, { ok: false }>['reason'];
 
 export type LogResult =

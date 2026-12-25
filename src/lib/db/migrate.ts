@@ -48,6 +48,23 @@ export const MIGRATIONS: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // v3: one-off tasks. Due dates are the phone's own date and time (minutes after midnight),
+  // with no zone. Completing keeps the UTC time and the local date, as events do.
+  `
+  CREATE TABLE tasks (
+    id TEXT PRIMARY KEY NOT NULL DEFAULT (lower(hex(randomblob(16)))),
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    note TEXT NOT NULL DEFAULT '',
+    due_date TEXT,
+    due_minutes INTEGER CHECK (due_minutes BETWEEN 0 AND 1439),
+    created_utc INTEGER NOT NULL,
+    created_local_date TEXT NOT NULL,
+    done_utc INTEGER,
+    done_local_date TEXT,
+    CHECK (due_minutes IS NULL OR due_date IS NOT NULL),
+    CHECK ((done_utc IS NULL) = (done_local_date IS NULL))
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

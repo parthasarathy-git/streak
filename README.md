@@ -22,11 +22,13 @@ A habit tracker for Android that keeps your chain unbroken. Build the habits you
 - **Today at a glance.** Each habit shows a progress line toward its next 7-day milestone and a short note based on its real record, like "Consistent · 12 days without a miss" or "Close · 2 days to beat your best".
 - **Check in with one tap**, tap again to uncheck, and Undo either way. Forgot yesterday? Fill in any of the last 7 days from the habit's calendar.
 - **Slips don't erase history.** Logging a slip restarts the clock, but your best run and total days are kept. Slip straight from Today, or say it happened earlier.
+- **Tasks** in a second tab, for things you do once: a title, and a note, date and time if you want them. They're grouped into overdue, today, upcoming and no date, ticked off with one tap and Undo, and kept apart from your streaks.
 - **Rename, archive and restore.** Archived habits keep their full history and can come back to Today at any time.
 - **Reminders**
   - A **daily reminder** at a time you choose, which only fires when something is still left today: "2 habits left today".
   - A **reminder per build habit**, until it's done for the day, or the week's target is met.
-  - Notifications don't name your habits unless you turn that on.
+  - A **reminder per task**, when you give it a time.
+  - Notifications don't name your habits or tasks unless you turn that on.
 - **A short welcome** on first launch explains the app and lets you pick a look and a daily reminder.
 - **Two styles.** **Material**, the default, or **Dot matrix**: black, white and one red, with dotted titles, icons and progress. Switch in Settings → Appearance.
 - **Make it yours.** Follow the system theme or always use light or dark. In the Material style, use **pure black** on AMOLED screens, and take colours from your wallpaper (Material You, Android 12+) or pick one of six presets. Material 3 Expressive motion throughout.
@@ -89,6 +91,7 @@ src/
     streak/            Streak rules as pure TypeScript, with tests
     db/                SQLite schema, migrations, queries and settings
     progress.ts        Milestones and the encouraging notes on Today
+    tasks.ts           Task groups, due labels and form rules (pure, tested)
     reminders.ts       Which reminders to schedule and their wording (pure, tested)
     notifications.ts   Schedules those reminders with expo-notifications
     updates.ts         Release version checks (pure, tested)

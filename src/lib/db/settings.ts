@@ -9,7 +9,7 @@ export type AppStyle = 'material' | 'dots';
 export interface Settings {
   /** Minutes after local midnight for the daily reminder, or null when it's off. */
   dailyReminderMinutes: number | null;
-  /** Show habit names in notifications. Off by default: notifications stay private. */
+  /** Show habit names and task titles in notifications. Off by default: notifications stay private. */
   showNames: boolean;
   /** Check GitHub for a newer release once a day. */
   updateChecks: boolean;
