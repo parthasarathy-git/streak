@@ -1,5 +1,4 @@
-import { Text as ComposeText, SegmentedButton, SingleChoiceSegmentedButtonRow, Switch } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import { Switch } from '@expo/ui/jetpack-compose';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -11,17 +10,12 @@ import { ColorSwatches } from '@/components/color-swatches';
 import { GroupedList, ListRow } from '@/components/grouped-list';
 import { Icon } from '@/components/icons';
 import { ReminderRow } from '@/components/reminder-row';
+import { StylePicker, ThemePicker } from '@/components/style-picker';
 import { appVersionLabel, ISSUES_URL, REPO_URL } from '@/lib/app-info';
-import { getSettings, updateSettings, type Settings, type ThemeMode } from '@/lib/db';
+import { getSettings, updateSettings, type Settings } from '@/lib/db';
 import { requestReminderSync } from '@/lib/notifications';
 import { checkNow, installUpdate, useUpdateState } from '@/lib/update-store';
 import { isDynamicColorAvailable, M3Host, M3Text, useAppearance, usePalette } from '@/theme/m3';
-
-const THEME_MODES: { mode: ThemeMode; label: string }[] = [
-  { mode: 'system', label: 'System' },
-  { mode: 'light', label: 'Light' },
-  { mode: 'dark', label: 'Dark' },
-];
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
@@ -30,7 +24,9 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const [settings, setSettings] = useState<Settings | null>(null);
   const { prefs, setPrefs } = useAppearance();
-  const showPresets = !isDynamicColorAvailable || !prefs.wallpaperColors;
+  // Dot matrix has its own fixed colours, already black in dark mode, so the colour choices are Material's alone.
+  const material = prefs.appStyle === 'material';
+  const showPresets = material && (!isDynamicColorAvailable || !prefs.wallpaperColors);
   const { available } = useUpdateState();
   const [checkResult, setCheckResult] = useState<'checking' | 'up-to-date' | 'failed' | null>(null);
 
@@ -59,33 +55,27 @@ export default function SettingsScreen() {
           <>
             <GroupedList title="Appearance">
               <ListRow
-                title="Theme"
-                below={
-                  <M3Host matchContents={{ vertical: true }} style={styles.segments}>
-                    <SingleChoiceSegmentedButtonRow modifiers={[fillMaxWidth()]}>
-                      {THEME_MODES.map(({ mode, label }) => (
-                        <SegmentedButton key={mode} selected={prefs.themeMode === mode} onClick={() => setPrefs({ themeMode: mode })}>
-                          <SegmentedButton.Label>
-                            <ComposeText>{label}</ComposeText>
-                          </SegmentedButton.Label>
-                        </SegmentedButton>
-                      ))}
-                    </SingleChoiceSegmentedButtonRow>
-                  </M3Host>
-                }
+                title="Style"
+                below={<StylePicker />}
               />
               <ListRow
-                title="Pure black"
-                supporting="Black background in dark mode, for AMOLED screens"
-                wrapSupporting
-                onPress={() => setPrefs({ pureBlack: !prefs.pureBlack })}
-                trailing={
-                  <M3Host matchContents>
-                    <Switch value={prefs.pureBlack} onCheckedChange={(v) => setPrefs({ pureBlack: v })} />
-                  </M3Host>
-                }
+                title="Theme"
+                below={<ThemePicker />}
               />
-              {isDynamicColorAvailable && (
+              {material && (
+                <ListRow
+                  title="Pure black"
+                  supporting="Black background in dark mode, for AMOLED screens"
+                  wrapSupporting
+                  onPress={() => setPrefs({ pureBlack: !prefs.pureBlack })}
+                  trailing={
+                    <M3Host matchContents>
+                      <Switch value={prefs.pureBlack} onCheckedChange={(v) => setPrefs({ pureBlack: v })} />
+                    </M3Host>
+                  }
+                />
+              )}
+              {material && isDynamicColorAvailable && (
                 <ListRow
                   title="Wallpaper colours"
                   supporting="Match the colours of your wallpaper"
@@ -199,7 +189,6 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: { padding: 16, gap: 8 },
   note: { paddingHorizontal: 16 },
-  segments: { marginTop: 12 },
   about: { alignItems: 'center', gap: 4, marginTop: 24 },
   logo: { width: 64, height: 64, borderRadius: 16, marginBottom: 8 },
   version: { fontVariant: ['tabular-nums'] },

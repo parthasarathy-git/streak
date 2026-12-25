@@ -3,8 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { interpolateColor, useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
-import { ICON_PATHS } from '@/components/icons';
+import { useIconPath } from '@/components/icons';
 import { blobPath, COOKIE } from '@/lib/shape';
+import { useIsDots } from '@/theme/m3';
 import { motion } from '@/theme/motion';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -19,6 +20,7 @@ const clamp01 = (v: number) => {
 /**
  * The signature shape: a circle in `from` colour that morphs into the cookie in `to` colour
  * when `done`, turning slightly. An optional check mark stays upright on top.
+ * In the Dot matrix style it stays a plain circle and only the colour changes.
  */
 export function MorphingCookie({
   done,
@@ -33,6 +35,8 @@ export function MorphingCookie({
   to: string;
   check?: { from: string; to: string };
 }) {
+  const amplitude = useIsDots() ? 0 : COOKIE.amplitude;
+  const checkPath = useIconPath('check');
   // Shape and colour move on separate springs: the shape may settle a little, colour never overshoots.
   const shape = useSharedValue(done ? 1 : 0);
   const tint = useSharedValue(done ? 1 : 0);
@@ -42,7 +46,7 @@ export function MorphingCookie({
   }, [done, shape, tint]);
 
   const shapeProps = useAnimatedProps(() => ({
-    d: blobPath(size, COOKIE.lobes, COOKIE.amplitude * Math.max(0, shape.get()), POINTS),
+    d: blobPath(size, COOKIE.lobes, amplitude * Math.max(0, shape.get()), POINTS),
     fill: interpolateColor(clamp01(tint.get()), [0, 1], [from, to]),
   }));
   const checkFrom = check?.from ?? from;
@@ -63,7 +67,7 @@ export function MorphingCookie({
       {check && (
         <View style={styles.icon}>
           <Svg width={icon} height={icon} viewBox="0 0 24 24">
-            <AnimatedPath d={ICON_PATHS.check} animatedProps={iconProps} />
+            <AnimatedPath d={checkPath} animatedProps={iconProps} />
           </Svg>
         </View>
       )}

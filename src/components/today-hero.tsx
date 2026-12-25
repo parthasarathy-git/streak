@@ -1,9 +1,8 @@
-import { CircularWavyProgressIndicator } from '@expo/ui/jetpack-compose';
-import { size } from '@expo/ui/jetpack-compose/modifiers';
 import { StyleSheet, View } from 'react-native';
 
+import { ProgressRing } from '@/components/progress';
 import type { HabitWithStats } from '@/hooks/use-habits-with-stats';
-import { M3Host, M3Text, radius, usePalette } from '@/theme/m3';
+import { M3Text, radius, useIsDots, usePalette } from '@/theme/m3';
 
 const RING = 112;
 type BuildItem = Extract<HabitWithStats, { kind: 'build' }>;
@@ -11,6 +10,7 @@ type BuildItem = Extract<HabitWithStats, { kind: 'build' }>;
 /** The one bright element on the home screen: how today is going for daily habits. */
 export function TodayHero({ items }: { items: HabitWithStats[] }) {
   const c = usePalette();
+  const dots = useIsDots();
   const build = items.filter((i): i is BuildItem => i.kind === 'build');
   const daily = build.filter((i) => i.habit.target.kind === 'daily');
   if (daily.length === 0) return null;
@@ -25,15 +25,14 @@ export function TodayHero({ items }: { items: HabitWithStats[] }) {
       accessible
       accessibilityLabel={`${done} of ${daily.length} daily habits done today`}>
       <View style={styles.ring}>
-        <M3Host matchContents>
-          <CircularWavyProgressIndicator
-            progress={done / daily.length}
-            color={c.primary}
-            trackColor={c.surfaceContainerLowest}
-            waveSpeed={0}
-            modifiers={[size(RING, RING)]}
-          />
-        </M3Host>
+        <ProgressRing
+          size={RING}
+          dotCount={36}
+          progress={done / daily.length}
+          color={dots ? c.onPrimaryContainer : c.primary}
+          // The Dot matrix card is the inverse of the page, so its track is a faint version of its own text colour.
+          trackColor={dots ? `${c.onPrimaryContainer.slice(0, 7)}33` : c.surfaceContainerLowest}
+        />
         <View style={styles.ringLabel} pointerEvents="none">
           <M3Text variant="headlineMedium" color={c.onPrimaryContainer} style={styles.tabular}>
             {`${done}/${daily.length}`}

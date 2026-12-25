@@ -1,15 +1,15 @@
-import { CircularWavyProgressIndicator, DatePickerDialog, TimePickerDialog } from '@expo/ui/jetpack-compose';
-import { size } from '@expo/ui/jetpack-compose/modifiers';
+import { DatePickerDialog, TimePickerDialog } from '@expo/ui/jetpack-compose';
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
-import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/icons';
 import { MorphingCookie } from '@/components/morphing-cookie';
+import { ProgressRing } from '@/components/progress';
 import { useNow } from '@/hooks/use-now';
 import { createHabit } from '@/lib/db';
 import { formatElapsed, untilNextDay } from '@/lib/format';
@@ -27,13 +27,11 @@ import {
 } from '@/lib/habit-form';
 import { captureMoment, type LocalDate } from '@/lib/streak';
 import { motion } from '@/theme/motion';
-import { M3Host, M3Text, radius, type as typeScale, usePalette } from '@/theme/m3';
+import { M3Host, M3Text, radius, useIsDots, usePalette, useType } from '@/theme/m3';
 
 const LINK = 40;
 const RING = 168;
 const SAVE_HEIGHT = 56;
-// Material "unfold_more" (Apache 2.0): marks the verb as switchable.
-const SWAP_PATH = 'M12 5.83L15.17 9l1.41-1.41L12 3 7.41 7.59 8.83 9 12 5.83zm0 12.34L8.83 15l-1.41 1.41L12 21l4.59-4.59L15.17 15 12 18.17z';
 
 const formatStart = (utc: number) =>
   new Date(utc).toLocaleString(undefined, {
@@ -54,6 +52,8 @@ export default function NewHabitScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const c = usePalette();
+  const typeScale = useType();
+  const dots = useIsDots();
   const insets = useSafeAreaInsets();
   const [now] = useNow();
 
@@ -129,9 +129,7 @@ export default function NewHabitScreen() {
             <M3Text variant="displaySmall" color={c.onSurface} style={styles.sentence}>
               {isBuild ? 'I will' : "I'm quitting"}
             </M3Text>
-            <Svg width={28} height={28} viewBox="0 0 24 24">
-              <Path d={SWAP_PATH} fill={c.primary} />
-            </Svg>
+            <Icon name="swap" size={28} color={c.primary} />
           </Pressable>
 
           <TextInput
@@ -142,7 +140,7 @@ export default function NewHabitScreen() {
             placeholder={isBuild ? 'read 10 pages' : 'sugar'}
             placeholderTextColor={c.outline}
             cursorColor={c.primary}
-            selectionColor={c.primaryContainer}
+            selectionColor={dots ? c.surfaceContainerHighest : c.primaryContainer}
             maxLength={MAX_NAME_LENGTH}
             autoFocus
             autoCapitalize="none"
@@ -200,15 +198,7 @@ export default function NewHabitScreen() {
         ) : (
           <View style={[styles.section, styles.clock]}>
             <View style={styles.ring}>
-              <M3Host matchContents>
-                <CircularWavyProgressIndicator
-                  progress={untilNextDay(elapsed).progress}
-                  color={c.primary}
-                  trackColor={c.surfaceContainerHighest}
-                  waveSpeed={0}
-                  modifiers={[size(RING, RING)]}
-                />
-              </M3Host>
+              <ProgressRing size={RING} progress={untilNextDay(elapsed).progress} color={c.primary} trackColor={c.surfaceContainerHighest} clock />
               <View style={styles.ringLabel} pointerEvents="none">
                 <M3Text variant="headlineMedium" color={c.onSurface} style={styles.tabular}>
                   {formatElapsed(elapsed)}

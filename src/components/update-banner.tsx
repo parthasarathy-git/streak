@@ -1,8 +1,8 @@
-import { Button, Text as ComposeText, LinearWavyProgressIndicator, TextButton } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import { Button, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
 import { useSQLiteContext } from 'expo-sqlite';
 import { StyleSheet, View } from 'react-native';
 
+import { ProgressBar } from '@/components/progress';
 import { bannerUpdate, canInstallUpdates, dismissUpdate, installUpdate, useUpdateState } from '@/lib/update-store';
 import { M3Host, M3Text, radius, usePalette } from '@/theme/m3';
 
@@ -34,14 +34,9 @@ export function UpdateBanner() {
       </M3Text>
 
       {downloading ? (
-        <M3Host matchContents={{ vertical: true }} style={styles.progress}>
-          <LinearWavyProgressIndicator
-            progress={phase.progress}
-            color={c.primary}
-            trackColor={c.surfaceContainerHighest}
-            modifiers={[fillMaxWidth()]}
-          />
-        </M3Host>
+        <View style={styles.progress}>
+          <ProgressBar progress={phase.progress} moving />
+        </View>
       ) : (
         <View style={styles.actions}>
           <M3Host matchContents>
@@ -63,5 +58,5 @@ export function UpdateBanner() {
 const styles = StyleSheet.create({
   card: { borderRadius: radius.xl, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, gap: 4 },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 8 },
-  progress: { alignSelf: 'stretch', marginTop: 12, marginBottom: 8 },
+  progress: { flexDirection: 'row', alignSelf: 'stretch', marginTop: 12, marginBottom: 8 },
 });

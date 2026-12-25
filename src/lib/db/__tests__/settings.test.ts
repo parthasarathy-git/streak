@@ -9,6 +9,8 @@ async function freshDb() {
 }
 
 const LATER_DEFAULTS = {
+  welcomeDone: false,
+  appStyle: 'material',
   themeMode: 'system',
   pureBlack: false,
   wallpaperColors: true,
@@ -58,12 +60,14 @@ describe('settings', () => {
   it('saves appearance choices', async () => {
     const db = await freshDb();
     await updateSettings(db, {
+      appStyle: 'dots',
       themeMode: 'dark',
       pureBlack: true,
       wallpaperColors: false,
       colorPreset: 'ocean',
     });
     expect(await getSettings(db)).toMatchObject({
+      appStyle: 'dots',
       themeMode: 'dark',
       pureBlack: true,
       wallpaperColors: false,

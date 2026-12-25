@@ -66,14 +66,8 @@ export function ListRow({
   style?: StyleProp<ViewStyle>;
 }) {
   const c = usePalette();
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole={onPress ? 'button' : undefined}
-      accessibilityLabel={accessibilityLabel}
-      android_ripple={{ color: c.onSurface, foreground: true }}
-      style={[styles.row, style]}>
+  const content = (
+    <>
       {leading}
       <View style={styles.text}>
         <M3Text variant="titleMedium" color={titleColor ?? c.onSurface} numberOfLines={1}>
@@ -91,6 +85,24 @@ export function ListRow({
         {below}
       </View>
       {trailing}
+    </>
+  );
+  // A disabled Pressable would still count as one element for screen readers, hiding controls inside the row.
+  if (!onPress) {
+    return (
+      <View accessibilityLabel={accessibilityLabel} style={[styles.row, style]}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      android_ripple={{ color: c.onSurface, foreground: true }}
+      style={[styles.row, style]}>
+      {content}
     </Pressable>
   );
 }
