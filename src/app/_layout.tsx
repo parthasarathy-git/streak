@@ -9,8 +9,10 @@ import { useColorScheme } from 'react-native';
 import { ReminderBridge } from '@/components/reminder-bridge';
 import { SplashOverlay } from '@/components/splash-overlay';
 import { UpdateBridge } from '@/components/update-bridge';
+import { useWelcome, WelcomeGate } from '@/components/welcome-gate';
 import { listHabits, migrateDbIfNeeded } from '@/lib/db';
-import { AppearanceProvider, usePalette } from '@/theme/m3';
+import { DOTS_FONT } from '@/theme/dots';
+import { AppearanceProvider, useIsDots, usePalette } from '@/theme/m3';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,7 +30,9 @@ export default function RootLayout() {
   return (
     <SQLiteProvider databaseName="streak.db" onInit={initDb}>
       <AppearanceProvider>
-        <App />
+        <WelcomeGate>
+          <App />
+        </WelcomeGate>
       </AppearanceProvider>
     </SQLiteProvider>
   );
@@ -37,6 +41,8 @@ export default function RootLayout() {
 function App() {
   const scheme = useColorScheme();
   const c = usePalette();
+  const dots = useIsDots();
+  const { welcoming } = useWelcome();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
 
   // Android draws a window behind every screen, white unless told otherwise. During a screen
@@ -45,7 +51,7 @@ function App() {
     SystemUI.setBackgroundColorAsync(c.surface);
   }, [c.surface]);
 
-  // Navigation chrome (headers, screen backgrounds) uses the same Material You palette.
+  // Navigation chrome (headers, screen backgrounds) uses the same palette.
   const theme: Theme = {
     ...base,
     colors: {
@@ -63,23 +69,30 @@ function App() {
     <ThemeProvider value={theme}>
       <StatusBar style="auto" />
       <SplashOverlay />
-      <ReminderBridge />
-      <UpdateBridge />
+      {/* Nothing runs in the background until the welcome has asked about it. */}
+      {!welcoming && <ReminderBridge />}
+      {!welcoming && <UpdateBridge />}
       <Stack
         screenOptions={{
           headerShadowVisible: false,
+          headerTitleStyle: dots ? { fontFamily: DOTS_FONT, fontSize: 24 } : undefined,
           // Every screen is opaque surface from its first frame, so nothing behind it shows.
           contentStyle: { backgroundColor: c.surface },
           // A push that slides over while the screen below eases back a little. Android's own
           // default fades and zooms, which is what let the window flash through.
           animation: 'ios_from_right',
         }}>
-        <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
-        <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="habit/[id]" options={{ title: '' }} />
-        <Stack.Screen name="archived" options={{ title: 'Archived' }} />
-        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-        <Stack.Screen name="changelog" options={{ title: "What's new" }} />
+        <Stack.Protected guard={welcoming} redirectTo="index">
+          <Stack.Screen name="welcome" options={{ headerShown: false, title: 'Welcome' }} />
+        </Stack.Protected>
+        <Stack.Protected guard={!welcoming} redirectTo="welcome">
+          <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
+          <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="habit/[id]" options={{ title: '' }} />
+          <Stack.Screen name="archived" options={{ title: 'Archived' }} />
+          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+          <Stack.Screen name="changelog" options={{ title: "What's new" }} />
+        </Stack.Protected>
       </Stack>
     </ThemeProvider>
   );

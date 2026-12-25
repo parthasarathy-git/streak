@@ -1,9 +1,12 @@
+import { Doto_900Black } from '@expo-google-fonts/doto/900Black';
 import { Host, isDynamicColorAvailable, useMaterialColors, type HostProps, type MaterialColors } from '@expo/ui/jetpack-compose';
+import * as Font from 'expo-font';
 import { useSQLiteContext } from 'expo-sqlite';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Appearance, StyleSheet, Text, useColorScheme, type TextProps, type TextStyle } from 'react-native';
 
-import { getSettings, updateSettings, type Settings, type ThemeMode } from '@/lib/db';
+import { getSettings, updateSettings, type AppStyle, type Settings, type ThemeMode } from '@/lib/db';
+import { DOTS_FONT, DOTS_PALETTE } from '@/theme/dots';
 import { PURE_BLACK, themeSeed } from '@/theme/presets';
 
 export { isDynamicColorAvailable };
@@ -11,7 +14,7 @@ export { isDynamicColorAvailable };
 export type Palette = MaterialColors;
 
 /** The appearance choices from Settings. */
-export type AppearancePrefs = Pick<Settings, 'themeMode' | 'pureBlack' | 'wallpaperColors' | 'colorPreset'>;
+export type AppearancePrefs = Pick<Settings, 'appStyle' | 'themeMode' | 'pureBlack' | 'wallpaperColors' | 'colorPreset'>;
 
 type AppearanceValue = {
   prefs: AppearancePrefs;
@@ -38,9 +41,11 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefsState] = useState<AppearancePrefs | null>(null);
 
   useEffect(() => {
-    getSettings(db).then(({ themeMode, pureBlack, wallpaperColors, colorPreset }) => {
+    // The dot font ships inside the app, so this is quick. Without it, titles fall back to the system font.
+    const font = Font.loadAsync({ [DOTS_FONT]: Doto_900Black }).catch((e) => console.warn('[appearance] font failed', e));
+    Promise.all([getSettings(db), font]).then(([{ appStyle, themeMode, pureBlack, wallpaperColors, colorPreset }]) => {
       applyThemeMode(themeMode);
-      setPrefsState({ themeMode, pureBlack, wallpaperColors, colorPreset });
+      setPrefsState({ appStyle, themeMode, pureBlack, wallpaperColors, colorPreset });
     });
   }, [db]);
 
@@ -65,20 +70,32 @@ export function useAppearance(): AppearanceValue {
   return value;
 }
 
+/** True in the Dot matrix style, for the few places that draw something different, not just recoloured. */
+export function useIsDots(): boolean {
+  return useAppearance().prefs.appStyle === 'dots';
+}
+
 /** What both React Native views and native Compose views need to draw the same palette. */
-function useThemeInputs() {
+function useThemeInputs(style?: AppStyle) {
   const { prefs } = useAppearance();
+  const appStyle = style ?? prefs.appStyle;
   const colorScheme = useColorScheme() ?? undefined;
   const seedColor = themeSeed(prefs, isDynamicColorAvailable);
-  const colorOverrides = prefs.pureBlack && colorScheme === 'dark' ? PURE_BLACK : undefined;
+  const dark = colorScheme === 'dark';
+  const colorOverrides = appStyle === 'dots' ? DOTS_PALETTE[dark ? 'dark' : 'light'] : prefs.pureBlack && dark ? PURE_BLACK : undefined;
   return { colorScheme, seedColor, colorOverrides };
+}
+
+/** The palette a style has with the current settings, whether or not it's the one in use. */
+export function useStylePalette(style?: AppStyle): Palette {
+  const { colorScheme, seedColor, colorOverrides } = useThemeInputs(style);
+  const base = useMaterialColors({ colorScheme, seedColor });
+  return colorOverrides ? { ...base, ...colorOverrides } : base;
 }
 
 /** Reads the palette from native code once per render of the app root, not in every component. */
 function PaletteProvider({ children }: { children: ReactNode }) {
-  const { colorScheme, seedColor, colorOverrides } = useThemeInputs();
-  const base = useMaterialColors({ colorScheme, seedColor });
-  const palette = colorOverrides ? { ...base, ...colorOverrides } : base;
+  const palette = useStylePalette();
   return <PaletteContext.Provider value={palette}>{children}</PaletteContext.Provider>;
 }
 
@@ -95,7 +112,7 @@ export function M3Host(props: HostProps) {
 }
 
 /** Material 3 type scale (Roboto, the Android system font). */
-export const type = StyleSheet.create({
+const type = StyleSheet.create({
   displayLarge: { fontSize: 57, lineHeight: 64, fontWeight: '500', fontVariant: ['tabular-nums'] },
   displayMedium: { fontSize: 45, lineHeight: 52, fontWeight: '500', fontVariant: ['tabular-nums'] },
   displaySmall: { fontSize: 36, lineHeight: 44, fontWeight: '500' },
@@ -114,8 +131,35 @@ export const type = StyleSheet.create({
 
 export type TypeRole = keyof typeof type;
 
+/** The Dot matrix style sets titles and figures in the dot font. Smaller text stays Roboto: dots that small can't be read. */
+const dotted = (role: TextStyle): TextStyle => ({
+  ...role,
+  fontFamily: DOTS_FONT,
+  fontWeight: 'normal',
+  letterSpacing: -0.03 * (role.fontSize ?? 0),
+});
+const dotsType: Record<TypeRole, TextStyle> = {
+  ...type,
+  displayLarge: dotted(type.displayLarge),
+  displayMedium: dotted(type.displayMedium),
+  displaySmall: dotted(type.displaySmall),
+  headlineMedium: dotted(type.headlineMedium),
+  headlineSmall: dotted(type.headlineSmall),
+  titleLarge: dotted(type.titleLarge),
+};
+
+export function typeFor(style: AppStyle): Record<TypeRole, TextStyle> {
+  return style === 'dots' ? dotsType : type;
+}
+
+/** The type scale for the current style. */
+export function useType(): Record<TypeRole, TextStyle> {
+  return typeFor(useAppearance().prefs.appStyle);
+}
+
 export function M3Text({ variant, color, style, ...rest }: TextProps & { variant: TypeRole; color: string }) {
-  return <Text style={[type[variant], { color }, style]} {...rest} />;
+  const scale = useType();
+  return <Text style={[scale[variant], { color }, style]} {...rest} />;
 }
 
 /** Shape scale (dp). Material 3 Expressive leans on large, soft corners. */

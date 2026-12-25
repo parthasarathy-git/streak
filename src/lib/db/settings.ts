@@ -3,6 +3,7 @@ import type { AvailableUpdate } from '@/lib/updates';
 import type { Db } from './db';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type AppStyle = 'material' | 'dots';
 
 /** App-wide preferences. Stored as text key/value rows so adding one needs no migration. */
 export interface Settings {
@@ -12,6 +13,10 @@ export interface Settings {
   showNames: boolean;
   /** Check GitHub for a newer release once a day. */
   updateChecks: boolean;
+  /** The first-run welcome has been finished, or was never needed. */
+  welcomeDone: boolean;
+  /** The overall look: Material You, or the black-and-white Dot matrix. */
+  appStyle: AppStyle;
   /** Follow the phone's light/dark setting, or force one. */
   themeMode: ThemeMode;
   /** True black backgrounds in dark mode, for AMOLED screens. */
@@ -32,6 +37,8 @@ const DEFAULTS: Settings = {
   dailyReminderMinutes: null,
   showNames: false,
   updateChecks: true,
+  welcomeDone: false,
+  appStyle: 'material',
   themeMode: 'system',
   pureBlack: false,
   wallpaperColors: true,
@@ -45,6 +52,8 @@ const KEYS: Record<keyof Settings, string> = {
   dailyReminderMinutes: 'daily_reminder_minutes',
   showNames: 'show_names_in_notifications',
   updateChecks: 'update_checks',
+  welcomeDone: 'welcome_done',
+  appStyle: 'app_style',
   themeMode: 'theme_mode',
   pureBlack: 'pure_black',
   wallpaperColors: 'wallpaper_colors',

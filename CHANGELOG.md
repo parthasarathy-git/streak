@@ -4,6 +4,13 @@ What changed in each version of Streak. The app shows the same list under Settin
 
 <!-- Generated from src/lib/changelog.json by `npm run changelog`. Edit that file, not this one. -->
 
+## [1.3.0] - 2026-12-25
+
+### New
+
+- Dot matrix, a second style for the whole app: black, white and one red, with dotted titles, icons and progress. Turn it on in Settings, under Appearance. Material stays the default
+- A welcome on new installs: what Streak does, picking a look, and an optional daily reminder
+
 ## [1.2.1] - 2026-12-23
 
 ### New
@@ -49,6 +56,7 @@ What changed in each version of Streak. The app shows the same list under Settin
 - Material You colours from your wallpaper, in light and dark mode
 - A dark, minimal app icon
 
+[1.3.0]: https://github.com/parxtaa/streak/releases/tag/v1.3.0
 [1.2.1]: https://github.com/parxtaa/streak/releases/tag/v1.2.1
 [1.2.0]: https://github.com/parxtaa/streak/releases/tag/v1.2.0
 [1.1.0]: https://github.com/parxtaa/streak/releases/tag/v1.1.0

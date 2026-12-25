@@ -1,14 +1,13 @@
-import { CircularWavyProgressIndicator, LinearWavyProgressIndicator } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth, size } from '@expo/ui/jetpack-compose/modifiers';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { CheckButton } from '@/components/check-button';
 import { ListRow } from '@/components/grouped-list';
 import { Icon } from '@/components/icons';
+import { ProgressBar, ProgressRing } from '@/components/progress';
 import type { HabitWithStats } from '@/hooks/use-habits-with-stats';
 import { formatElapsed, untilNextDay } from '@/lib/format';
 import { buildProgress, quitProgress } from '@/lib/progress';
-import { M3Host, M3Text, usePalette } from '@/theme/m3';
+import { M3Text, usePalette } from '@/theme/m3';
 
 type BuildItem = Extract<HabitWithStats, { kind: 'build' }>;
 type QuitItem = Extract<HabitWithStats, { kind: 'quit' }>;
@@ -65,15 +64,7 @@ export function QuitRow({ item, onOpen, onSlip }: { item: QuitItem; onOpen: () =
       accessibilityLabel={`${habit.name}, ${formatElapsed(stats.currentMs)} clean. ${p.message}. Next: ${p.label}. Open details`}
       leading={
         <View style={styles.ring} accessible={false}>
-          <M3Host matchContents>
-            <CircularWavyProgressIndicator
-              progress={next.progress}
-              color={c.primary}
-              trackColor={c.surfaceContainerHighest}
-              waveSpeed={0}
-              modifiers={[size(48, 48)]}
-            />
-          </M3Host>
+          <ProgressRing size={48} progress={next.progress} color={c.primary} trackColor={c.surfaceContainerHighest} clock />
         </View>
       }
       title={habit.name}
@@ -98,20 +89,12 @@ export function QuitRow({ item, onOpen, onSlip }: { item: QuitItem; onOpen: () =
   );
 }
 
-/** A thin wavy line toward the next milestone, with the milestone at its end. */
+/** A thin line toward the next milestone, with the milestone at its end. */
 function ProgressLine({ progress, label }: { progress: number; label: string }) {
   const c = usePalette();
   return (
     <View style={styles.progressLine} accessible={false}>
-      <M3Host matchContents={{ vertical: true }} style={styles.flex}>
-        <LinearWavyProgressIndicator
-          progress={progress}
-          color={c.primary}
-          trackColor={c.surfaceContainerHighest}
-          waveSpeed={0}
-          modifiers={[fillMaxWidth()]}
-        />
-      </M3Host>
+      <ProgressBar progress={progress} />
       <M3Text variant="labelSmall" color={c.onSurfaceVariant} style={styles.tabular}>
         {label}
       </M3Text>
@@ -128,7 +111,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flex: { flex: 1 },
   progressLine: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 6 },
   quitTrailing: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   slip: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

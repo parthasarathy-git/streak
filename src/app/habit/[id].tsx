@@ -1,5 +1,4 @@
-import { AlertDialog, LinearWavyProgressIndicator, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
-import { fillMaxWidth } from '@expo/ui/jetpack-compose/modifiers';
+import { AlertDialog, Text as ComposeText, TextButton } from '@expo/ui/jetpack-compose';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
@@ -10,6 +9,7 @@ import { CheckButton } from '@/components/check-button';
 import { GroupedList, ListRow } from '@/components/grouped-list';
 import { plural } from '@/components/habit-rows';
 import { MonthCalendar } from '@/components/month-calendar';
+import { ProgressBar } from '@/components/progress';
 import { ReminderRow } from '@/components/reminder-row';
 import { useHabitActions } from '@/hooks/use-habit-actions';
 import { useHabitWithStats, type HabitWithStats } from '@/hooks/use-habits-with-stats';
@@ -18,7 +18,7 @@ import { archiveHabit, deleteHabit, renameHabit, restoreHabit, setHabitReminder 
 import { formatElapsed, targetLabel, untilNextDay } from '@/lib/format';
 import { MAX_NAME_LENGTH, toHabitName } from '@/lib/habit-form';
 import { captureMoment } from '@/lib/streak';
-import { M3Host, M3Text, radius, type as typeScale, usePalette } from '@/theme/m3';
+import { M3Host, M3Text, radius, useIsDots, usePalette, useType } from '@/theme/m3';
 
 type Confirm = 'archive' | 'delete' | null;
 
@@ -27,6 +27,8 @@ export default function HabitScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
   const c = usePalette();
+  const typeScale = useType();
+  const dots = useIsDots();
   const insets = useSafeAreaInsets();
   const { item, now, weekStartsOn, reload } = useHabitWithStats(id);
   const { toggleDay, slip, tell, overlay } = useHabitActions({
@@ -109,7 +111,7 @@ export default function HabitScreen() {
               selectTextOnFocus
               maxLength={MAX_NAME_LENGTH}
               cursorColor={c.primary}
-              selectionColor={c.primaryContainer}
+              selectionColor={dots ? c.surfaceContainerHighest : c.primaryContainer}
               returnKeyType="done"
               accessibilityLabel="Habit name"
               style={[typeScale.headlineMedium, styles.nameInput, { color: c.primary, borderBottomColor: c.primary }]}
@@ -237,15 +239,9 @@ function QuitSection({ item, onSlip }: { item: Extract<HabitWithStats, { kind: '
           clean
         </M3Text>
         <View style={styles.progress}>
-          <M3Host matchContents={{ vertical: true }} style={styles.fullWidth}>
-            <LinearWavyProgressIndicator
-              progress={next.progress}
-              color={c.primary}
-              trackColor={c.surfaceContainerHighest}
-              waveSpeed={0}
-              modifiers={[fillMaxWidth()]}
-            />
-          </M3Host>
+          <View style={styles.bar}>
+            <ProgressBar progress={next.progress} />
+          </View>
           <M3Text variant="labelMedium" color={c.onSurfaceVariant}>
             {next.label}
           </M3Text>
@@ -325,7 +321,7 @@ const styles = StyleSheet.create({
   },
   quitHero: { paddingHorizontal: 8, gap: 4 },
   progress: { gap: 8, marginTop: 16, marginBottom: 16 },
-  fullWidth: { width: '100%' },
+  bar: { flexDirection: 'row' },
   tonalButton: {
     height: 48,
     borderRadius: radius.full,

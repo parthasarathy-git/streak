@@ -27,7 +27,9 @@ A habit tracker for Android that keeps your chain unbroken. Build the habits you
   - A **daily reminder** at a time you choose, which only fires when something is still left today: "2 habits left today".
   - A **reminder per build habit**, until it's done for the day, or the week's target is met.
   - Notifications don't name your habits unless you turn that on.
-- **Make it yours.** Follow the system theme or always use light or dark, use **pure black** on AMOLED screens, and take colours from your wallpaper (Material You, Android 12+) or pick one of six presets. Material 3 Expressive motion throughout.
+- **A short welcome** on first launch explains the app and lets you pick a look and a daily reminder.
+- **Two styles.** **Material**, the default, or **Dot matrix**: black, white and one red, with dotted titles, icons and progress. Switch in Settings → Appearance.
+- **Make it yours.** Follow the system theme or always use light or dark. In the Material style, use **pure black** on AMOLED screens, and take colours from your wallpaper (Material You, Android 12+) or pick one of six presets. Material 3 Expressive motion throughout.
 - **Updates from inside the app.** When a new version is published, a banner on Today offers it: Streak downloads it and hands it to Android's installer.
 - **What's new.** Settings → About lists the changes in every version, also in [CHANGELOG.md](CHANGELOG.md).
 - **Private by design.** No account, no server, no analytics. Your habits live in a database on your phone. The only thing Streak asks the internet is whether a newer release exists on GitHub, once a day, and you can switch that off.
@@ -92,7 +94,7 @@ src/
     updates.ts         Release version checks (pure, tested)
     update-store.ts    Checks GitHub, downloads the APK, opens the installer
     changelog.json     The changelog, shown in the app and written to CHANGELOG.md
-  theme/               Material You palette, colour presets, type scale and motion springs
+  theme/               Material You palette, Dot matrix style, colour presets, type scale and motion springs
 scripts/               Icon generator and changelog script
 docs/                  Design notes and plans
 ```

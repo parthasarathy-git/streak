@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.0",
+    "date": "2026-12-25",
+    "new": [
+      "Dot matrix, a second style for the whole app: black, white and one red, with dotted titles, icons and progress. Turn it on in Settings, under Appearance. Material stays the default",
+      "A welcome on new installs: what Streak does, picking a look, and an optional daily reminder"
+    ]
+  },
+  {
     "version": "1.2.1",
     "date": "2026-12-23",
     "new": ["What's new in Settings: see what changed in each version"]

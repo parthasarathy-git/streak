@@ -6,7 +6,7 @@ import { monthCells, monthOf, shiftMonth, type DayCell, type YearMonth } from '@
 import { blobPath, COOKIE } from '@/lib/shape';
 import { addDays, startOfWeek } from '@/lib/streak/dates';
 import type { BuildHabit, HabitEvent, Moment, Weekday } from '@/lib/streak';
-import { M3Text, radius, usePalette } from '@/theme/m3';
+import { M3Text, radius, useIsDots, usePalette } from '@/theme/m3';
 
 const CELL = 40;
 const COOKIE_PATH = blobPath(CELL, COOKIE.lobes, COOKIE.amplitude);
@@ -28,7 +28,7 @@ interface Props {
   readOnly?: boolean;
 }
 
-/** A month of the chain: done days are cookies, today is ringed, recent empty days can be filled in. */
+/** A month of the chain: done days are cookies (plain circles in Dot matrix), today is ringed, recent empty days can be filled in. */
 export function MonthCalendar({ habit, events, now, weekStartsOn, month, onChangeMonth, onPressDay, readOnly = false }: Props) {
   const c = usePalette();
   const weeks = monthCells(habit, events, now, weekStartsOn, month);
@@ -72,8 +72,10 @@ export function MonthCalendar({ habit, events, now, weekStartsOn, month, onChang
 
 function Day({ cell, readOnly, onPress }: { cell: DayCell; readOnly: boolean; onPress: (date: string) => void }) {
   const c = usePalette();
+  const dots = useIsDots();
+  const today = dots ? c.tertiary : c.primary;
   const faded = cell.beforeStart || cell.isFuture;
-  const color = cell.done ? c.onPrimary : cell.isToday ? c.primary : faded ? c.onSurfaceVariant : c.onSurface;
+  const color = cell.done ? c.onPrimary : cell.isToday && !dots ? c.primary : faded ? c.onSurfaceVariant : c.onSurface;
   const state = cell.done ? 'done' : cell.isFuture ? 'upcoming' : cell.beforeStart ? 'before you started' : 'not done';
   const tappable = !readOnly && (cell.canCheckIn || cell.canUncheck);
   const hint = !tappable ? '' : cell.done ? '. Tap to remove the check-in' : '. Tap to check in';
@@ -89,10 +91,12 @@ function Day({ cell, readOnly, onPress }: { cell: DayCell; readOnly: boolean; on
       style={styles.slot}>
       <View style={styles.day}>
         <Svg width={CELL} height={CELL} style={StyleSheet.absoluteFill}>
-          {cell.done ? (
+          {cell.done && dots ? (
+            <Circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 2} fill={c.primary} />
+          ) : cell.done ? (
             <Path d={COOKIE_PATH} fill={c.primary} />
           ) : cell.isToday ? (
-            <Circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 1} stroke={c.primary} strokeWidth={2} fill="none" />
+            <Circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 1} stroke={today} strokeWidth={2} fill="none" />
           ) : null}
         </Svg>
         <M3Text variant={cell.done || cell.isToday ? 'labelLarge' : 'bodyMedium'} color={color} style={[styles.number, faded && styles.faded]}>
