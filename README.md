@@ -105,22 +105,24 @@ docs/                  Design notes and plans
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Every pull request and push to `main` | Lint, typecheck, unit tests, `expo-doctor` and the Android JavaScript bundle |
 | [Android](.github/workflows/android.yml) | Pull requests | Builds a test APK and attaches it to the run under Artifacts |
-| [Android](.github/workflows/android.yml) | Version tag (`v1.2.0`) | Builds a signed APK and publishes it as a GitHub Release named after the tag |
+| [Android](.github/workflows/android.yml) | **Run workflow** with a version, or a version tag (`v1.2.0`) | Builds a signed APK and publishes it as a GitHub Release |
 
 To release:
 
 1. In `src/lib/changelog.json`, rename the `Unreleased` entry to the new version and give it today's date. Run `npm run changelog` to update `CHANGELOG.md`, and merge that change into `main` through a pull request.
-2. Tag the commit on `main` you want to ship:
+2. On GitHub, open **Actions → Android → Run workflow**, keep the branch on `main`, type the version (like `1.3.0`) and press **Run workflow**. It builds and signs the app, creates the tag and publishes the release.
 
-   ```bash
-   git checkout main && git pull
-   git tag v1.3.0
-   git push origin v1.3.0
-   ```
+Pushing a tag from a terminal does the same:
 
-The release build stops if the changelog has no entry for the tag's version, because the app shows it under What's new. Once the release is published, installed copies of Streak find it on their next daily check.
+```bash
+git checkout main && git pull
+git tag v1.3.0
+git push origin v1.3.0
+```
 
-The tag sets the version name shown on the phone. Each build's version code is the workflow run number, which always goes up, so every release installs over the last.
+The release build stops if the changelog has no entry for the version, because the app shows it under What's new. Once the release is published, installed copies of Streak find it on their next daily check.
+
+The version is the name shown on the phone. Each build's version code is the workflow run number, which always goes up, so every release installs over the last.
 
 `main` is protected: changes go in through a pull request, and both "Lint, typecheck, test" and "Build APK" must pass before merging.
 
