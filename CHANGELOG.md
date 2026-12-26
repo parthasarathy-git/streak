@@ -4,7 +4,7 @@ What changed in each version of Streak. The app shows the same list under Settin
 
 <!-- Generated from src/lib/changelog.json by `npm run changelog`. Edit that file, not this one. -->
 
-## Unreleased
+## [1.3.1] - 2026-12-26
 
 ### New
 
@@ -64,6 +64,7 @@ What changed in each version of Streak. The app shows the same list under Settin
 - Material You colours from your wallpaper, in light and dark mode
 - A dark, minimal app icon
 
+[1.3.1]: https://github.com/parxtaa/streak/releases/tag/v1.3.1
 [1.3.0]: https://github.com/parxtaa/streak/releases/tag/v1.3.0
 [1.2.1]: https://github.com/parxtaa/streak/releases/tag/v1.2.1
 [1.2.0]: https://github.com/parxtaa/streak/releases/tag/v1.2.0
