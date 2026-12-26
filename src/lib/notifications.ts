@@ -3,9 +3,9 @@ import { getCalendars } from 'expo-localization';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 
-import { getSettings, listEvents, listHabits, type Db } from '@/lib/db';
+import { getSettings, listEvents, listHabits, listTasks, type Db } from '@/lib/db';
 import { weekStartFromLocale } from '@/lib/habit-form';
-import { planReminders, type ReminderItem } from '@/lib/reminders';
+import { planReminders, planTaskReminders, type ReminderItem } from '@/lib/reminders';
 import { buildStats, captureMoment } from '@/lib/streak';
 
 /**
@@ -51,26 +51,32 @@ export async function ensureReminderPermission(): Promise<boolean> {
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
+/** Whether Android lets Streak show notifications right now. Never asks. */
+export async function remindersAllowed(): Promise<boolean> {
+  return (await Notifications.getPermissionsAsync()).granted;
+}
+
 /** Replaces every scheduled reminder with a fresh plan from the current data and settings. */
-async function syncReminders(db: Db): Promise<void> {
+async function rebuild(db: Db): Promise<void> {
   const settings = await getSettings(db);
   const habits = (await listHabits(db)).filter((h) => h.type === 'build');
-  const anyOn = settings.dailyReminderMinutes !== null || habits.some((h) => h.reminderMinutes !== null);
+  const now = captureMoment();
+  const taskPlan = planTaskReminders(await listTasks(db), settings.showNames, now);
+  const habitsOn = settings.dailyReminderMinutes !== null || habits.some((h) => h.reminderMinutes !== null);
 
   await Notifications.cancelAllScheduledNotificationsAsync();
-  if (!anyOn || !(await Notifications.getPermissionsAsync()).granted) return;
+  if ((!habitsOn && taskPlan.length === 0) || !(await Notifications.getPermissionsAsync()).granted) return;
   await ensureChannel();
 
-  const now = captureMoment();
   const weekStartsOn = weekStartFromLocale(getCalendars()[0]?.firstWeekday);
   const items: ReminderItem[] = await Promise.all(
     habits.map(async (habit) => ({ habit, stats: buildStats(habit, await listEvents(db, habit.id), now, { weekStartsOn }) })),
   );
 
-  for (const r of planReminders(items, settings, now, weekStartsOn)) {
+  for (const r of [...planReminders(items, settings, now, weekStartsOn), ...taskPlan]) {
     await Notifications.scheduleNotificationAsync({
       identifier: r.id,
-      content: { title: r.title, body: r.body, data: { url: '/' } },
+      content: { title: r.title, body: r.body, data: { url: r.url } },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: OWN_CHANNEL ? CHANNEL_ID : undefined },
     });
   }
@@ -79,6 +85,12 @@ async function syncReminders(db: Db): Promise<void> {
 let running: Promise<void> = Promise.resolve();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Rebuild reminders now, and wait for it. For widget taps, where nothing runs once the task has ended. */
+export function syncReminders(db: Db): Promise<void> {
+  running = running.then(() => rebuild(db)).catch((e) => console.warn('[reminders] sync failed', e));
+  return running;
+}
+
 /**
  * Rebuild reminders soon. Calls made close together (a check-in reloads several screens) are
  * merged into one, and runs never overlap. Errors are logged, never thrown: a reminder that
@@ -86,9 +98,5 @@ let timer: ReturnType<typeof setTimeout> | undefined;
  */
 export function requestReminderSync(db: Db): void {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    running = running
-      .then(() => syncReminders(db))
-      .catch((e) => console.warn('[reminders] sync failed', e));
-  }, 300);
+  timer = setTimeout(() => syncReminders(db), 300);
 }

@@ -1,5 +1,14 @@
 [
   {
+    "version": "Unreleased",
+    "date": null,
+    "new": [
+      "Tasks, in their own tab: things to do once, with an optional note, date and time. They're sorted into overdue, today, upcoming and no date, and never affect your streaks",
+      "Give a task a time and Streak reminds you. The reminder doesn't name the task unless you turn on Show names",
+      "Home screen widgets: Today's progress, a Checklist you can tick without opening the app, and One habit with its streak and week. They follow your style, theme and colours. Hold an empty spot on your home screen and look under Widgets"
+    ]
+  },
+  {
     "version": "1.3.0",
     "date": "2026-12-25",
     "new": [

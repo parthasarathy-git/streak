@@ -14,7 +14,7 @@ import { ReminderRow } from '@/components/reminder-row';
 import { StylePicker, ThemePicker } from '@/components/style-picker';
 import { useWelcome } from '@/components/welcome-gate';
 import { getSettings, updateSettings, type Settings } from '@/lib/db';
-import { requestReminderSync } from '@/lib/notifications';
+import { requestSync } from '@/lib/sync';
 import { M3Host, M3Text, radius, usePalette } from '@/theme/m3';
 
 const LINK = 36;
@@ -175,7 +175,7 @@ function Reminders() {
   const change = async (patch: Partial<Settings>) => {
     await updateSettings(db, patch);
     setSettings(await getSettings(db));
-    requestReminderSync(db);
+    requestSync(db);
   };
 
   return (

@@ -16,6 +16,9 @@ import { AppearanceProvider, useIsDots, usePalette } from '@/theme/m3';
 
 SplashScreen.preventAutoHideAsync();
 
+// A widget can open a habit directly. This puts the tabs underneath it, so Back leads somewhere.
+export const unstable_settings = { anchor: '(tabs)' };
+
 async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
   if (__DEV__) {
@@ -82,12 +85,13 @@ function App() {
           // default fades and zooms, which is what let the window flash through.
           animation: 'ios_from_right',
         }}>
-        <Stack.Protected guard={welcoming} redirectTo="index">
+        <Stack.Protected guard={welcoming} redirectTo="(tabs)">
           <Stack.Screen name="welcome" options={{ headerShown: false, title: 'Welcome' }} />
         </Stack.Protected>
         <Stack.Protected guard={!welcoming} redirectTo="welcome">
-          <Stack.Screen name="index" options={{ headerShown: false, title: 'Habits' }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Streak' }} />
           <Stack.Screen name="new-habit" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="task" options={{ title: '', presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="habit/[id]" options={{ title: '' }} />
           <Stack.Screen name="archived" options={{ title: 'Archived' }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />

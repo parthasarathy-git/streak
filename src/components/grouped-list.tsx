@@ -44,7 +44,9 @@ export function GroupedList({ title, children }: { title?: string; children: Rea
 export function ListRow({
   leading,
   title,
+  titleLines = 1,
   supporting,
+  supportingColor,
   wrapSupporting = false,
   below,
   trailing,
@@ -55,7 +57,10 @@ export function ListRow({
 }: {
   leading?: ReactNode;
   title: string;
+  /** How many lines the title may take before it's cut off. */
+  titleLines?: number;
   supporting?: string;
+  supportingColor?: string;
   /** Let the supporting text run onto more lines instead of cutting it off. For short text beside a wide trailing slot. */
   wrapSupporting?: boolean;
   below?: ReactNode;
@@ -70,13 +75,13 @@ export function ListRow({
     <>
       {leading}
       <View style={styles.text}>
-        <M3Text variant="titleMedium" color={titleColor ?? c.onSurface} numberOfLines={1}>
+        <M3Text variant="titleMedium" color={titleColor ?? c.onSurface} numberOfLines={titleLines}>
           {title}
         </M3Text>
         {supporting && (
           <M3Text
             variant="bodyMedium"
-            color={c.onSurfaceVariant}
+            color={supportingColor ?? c.onSurfaceVariant}
             numberOfLines={wrapSupporting ? undefined : 1}
             textBreakStrategy="balanced">
             {supporting}
