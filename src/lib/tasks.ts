@@ -18,7 +18,7 @@ export interface TaskGroups {
 }
 
 /** By day, then time. Tasks for any time come after the timed ones that day. */
-function byDue(a: Task, b: Task): number {
+export function byDue(a: Task, b: Task): number {
   if (a.dueDate !== b.dueDate) return a.dueDate! < b.dueDate! ? -1 : 1;
   return (a.dueMinutes ?? Infinity) === (b.dueMinutes ?? Infinity) ? 0 : (a.dueMinutes ?? Infinity) - (b.dueMinutes ?? Infinity);
 }

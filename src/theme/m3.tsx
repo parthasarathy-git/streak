@@ -8,6 +8,7 @@ import { Appearance, StyleSheet, Text, useColorScheme, type TextProps, type Text
 import { getSettings, updateSettings, type AppStyle, type Settings, type ThemeMode } from '@/lib/db';
 import { DOTS_FONT, DOTS_PALETTE } from '@/theme/dots';
 import { PURE_BLACK, themeSeed } from '@/theme/presets';
+import { requestWidgetRefresh } from '@/widgets/refresh';
 
 export { isDynamicColorAvailable };
 
@@ -54,7 +55,9 @@ export function AppearanceProvider({ children }: { children: ReactNode }) {
   const setPrefs = (patch: Partial<AppearancePrefs>) => {
     if (patch.themeMode) applyThemeMode(patch.themeMode);
     setPrefsState({ ...prefs, ...patch });
-    updateSettings(db, patch).catch((e) => console.warn('[appearance] save failed', e));
+    updateSettings(db, patch)
+      .then(() => requestWidgetRefresh(db))
+      .catch((e) => console.warn('[appearance] save failed', e));
   };
 
   return (

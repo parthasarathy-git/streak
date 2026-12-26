@@ -16,6 +16,9 @@ import { AppearanceProvider, useIsDots, usePalette } from '@/theme/m3';
 
 SplashScreen.preventAutoHideAsync();
 
+// A widget can open a habit directly. This puts the tabs underneath it, so Back leads somewhere.
+export const unstable_settings = { anchor: '(tabs)' };
+
 async function initDb(db: SQLiteDatabase) {
   await migrateDbIfNeeded(db);
   if (__DEV__) {

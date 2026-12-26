@@ -42,9 +42,14 @@ const DOT_PATHS: Record<IconName, string> = {
   swap: dotPath(['....#....', '...#.#...', '..#...#..', '.........', '.........', '.........', '..#...#..', '...#.#...', '....#....']),
 };
 
+/** An icon's path on the 24dp grid, in a given style. Widgets use it: they can't run hooks. */
+export function iconPath(name: IconName, dots: boolean): string {
+  return dots ? DOT_PATHS[name] : PATHS[name];
+}
+
 /** An icon's path on the 24dp grid, in the current style. */
 export function useIconPath(name: IconName): string {
-  return useIsDots() ? DOT_PATHS[name] : PATHS[name];
+  return iconPath(name, useIsDots());
 }
 
 export function Icon({ name, size = 24, color }: { name: IconName; size?: number; color: string }) {

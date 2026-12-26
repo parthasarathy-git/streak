@@ -57,7 +57,7 @@ export async function remindersAllowed(): Promise<boolean> {
 }
 
 /** Replaces every scheduled reminder with a fresh plan from the current data and settings. */
-async function syncReminders(db: Db): Promise<void> {
+async function rebuild(db: Db): Promise<void> {
   const settings = await getSettings(db);
   const habits = (await listHabits(db)).filter((h) => h.type === 'build');
   const now = captureMoment();
@@ -85,6 +85,12 @@ async function syncReminders(db: Db): Promise<void> {
 let running: Promise<void> = Promise.resolve();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** Rebuild reminders now, and wait for it. For widget taps, where nothing runs once the task has ended. */
+export function syncReminders(db: Db): Promise<void> {
+  running = running.then(() => rebuild(db)).catch((e) => console.warn('[reminders] sync failed', e));
+  return running;
+}
+
 /**
  * Rebuild reminders soon. Calls made close together (a check-in reloads several screens) are
  * merged into one, and runs never overlap. Errors are logged, never thrown: a reminder that
@@ -92,9 +98,5 @@ let timer: ReturnType<typeof setTimeout> | undefined;
  */
 export function requestReminderSync(db: Db): void {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    running = running
-      .then(() => syncReminders(db))
-      .catch((e) => console.warn('[reminders] sync failed', e));
-  }, 300);
+  timer = setTimeout(() => syncReminders(db), 300);
 }

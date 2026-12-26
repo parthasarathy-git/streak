@@ -44,6 +44,51 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#D97A4A"
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": ["./node_modules/@expo-google-fonts/doto/900Black/Doto_900Black.ttf"],
+          "widgets": [
+            {
+              "name": "TodayWidget",
+              "previewImage": "./assets/widgets/today.png",
+              "label": "Today",
+              "description": "How today is going, and what is left",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "ChecklistWidget",
+              "previewImage": "./assets/widgets/checklist.png",
+              "label": "Checklist",
+              "description": "Tick off today's habits and tasks from your home screen",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 3,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "HabitWidget",
+              "previewImage": "./assets/widgets/habit.png",
+              "label": "One habit",
+              "description": "The streak and week of a habit you choose",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
       ]
     ],
     "experiments": {

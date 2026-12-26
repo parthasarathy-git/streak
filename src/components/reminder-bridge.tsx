@@ -4,10 +4,10 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
-import { requestReminderSync } from '@/lib/notifications';
+import { requestSync } from '@/lib/sync';
 
 /**
- * Keeps reminders in step with the app: rebuilds them whenever the app comes back to the
+ * Keeps reminders and widgets in step with the app: rebuilds them whenever the app comes back to the
  * foreground (the day may have changed), and opens the reminder's tab when one is tapped.
  * Renders nothing; mount once inside the database provider.
  */
@@ -16,8 +16,8 @@ export function ReminderBridge() {
   const router = useRouter();
 
   useEffect(() => {
-    requestReminderSync(db);
-    const appState = AppState.addEventListener('change', (state) => state === 'active' && requestReminderSync(db));
+    requestSync(db);
+    const appState = AppState.addEventListener('change', (state) => state === 'active' && requestSync(db));
     return () => appState.remove();
   }, [db]);
 

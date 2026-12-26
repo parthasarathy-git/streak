@@ -23,12 +23,16 @@ A habit tracker for Android that keeps your chain unbroken. Build the habits you
 - **Check in with one tap**, tap again to uncheck, and Undo either way. Forgot yesterday? Fill in any of the last 7 days from the habit's calendar.
 - **Slips don't erase history.** Logging a slip restarts the clock, but your best run and total days are kept. Slip straight from Today, or say it happened earlier.
 - **Tasks** in a second tab, for things you do once: a title, and a note, date and time if you want them. They're grouped into overdue, today, upcoming and no date, ticked off with one tap and Undo, and kept apart from your streaks.
+- **Home screen widgets** in your current style and colours, light or dark, in any size:
+  - **Today:** the progress ring and what's left.
+  - **Checklist:** today's habits and tasks, ticked off without opening the app.
+  - **One habit:** the streak of a habit you choose, with this week's days, or the way to the next milestone for something you're quitting.
 - **Rename, archive and restore.** Archived habits keep their full history and can come back to Today at any time.
 - **Reminders**
   - A **daily reminder** at a time you choose, which only fires when something is still left today: "2 habits left today".
   - A **reminder per build habit**, until it's done for the day, or the week's target is met.
   - A **reminder per task**, when you give it a time.
-  - Notifications don't name your habits or tasks unless you turn that on.
+  - Notifications don't name your habits or tasks unless you turn that on. Widgets do show names, since you place them yourself.
 - **A short welcome** on first launch explains the app and lets you pick a look and a daily reminder.
 - **Two styles.** **Material**, the default, or **Dot matrix**: black, white and one red, with dotted titles, icons and progress. Switch in Settings → Appearance.
 - **Make it yours.** Follow the system theme or always use light or dark. In the Material style, use **pure black** on AMOLED screens, and take colours from your wallpaper (Material You, Android 12+) or pick one of six presets. Material 3 Expressive motion throughout.
@@ -67,7 +71,7 @@ npx expo start
 
 Scan the QR code with Expo Go to open the app on your phone. Saving a file reloads the app.
 
-In Expo Go, reminders use Expo Go's own notification channel, and **Update** opens the release page instead of installing, since there's no installed Streak to replace. To try the real update flow, install the test APK from a pull request's Android run.
+In Expo Go, reminders use Expo Go's own notification channel, and **Update** opens the release page instead of installing, since there's no installed Streak to replace. Home screen widgets aren't there either: they're native code that Expo Go doesn't have. To try widgets or the real update flow, install the test APK from a pull request's Android run.
 
 | Command | What it does |
 |---|---|
@@ -97,7 +101,10 @@ src/
     updates.ts         Release version checks (pure, tested)
     update-store.ts    Checks GitHub, downloads the APK, opens the installer
     changelog.json     The changelog, shown in the app and written to CHANGELOG.md
+  widgets/             Home screen widgets: what they show (pure, tested), how they're drawn, and the
+                       background handler for taps and half-hourly updates
   theme/               Material You palette, Dot matrix style, colour presets, type scale and motion springs
+index.ts               Entry file: starts Expo Router and registers the widgets
 scripts/               Icon generator and changelog script
 docs/                  Design notes and plans
 ```

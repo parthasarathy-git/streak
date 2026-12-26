@@ -1,11 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useNow, useWeekStart } from '@/hooks/use-now';
+import { onDataChanged } from '@/lib/data-changes';
 import { getHabit, listArchivedHabits, listEvents, listHabits, type StoredBuildHabit, type StoredHabit, type StoredQuitHabit } from '@/lib/db';
-import { requestReminderSync } from '@/lib/notifications';
 import { buildStats, quitStats, type BuildStats, type HabitEvent, type Moment, type QuitStats, type Weekday } from '@/lib/streak';
+import { requestSync } from '@/lib/sync';
 
 export type HabitWithStats =
   | { kind: 'build'; habit: StoredBuildHabit; events: HabitEvent[]; stats: BuildStats }
@@ -37,7 +38,7 @@ export function useHabitsWithStats() {
     setArchivedCount((await listArchivedHabits(db)).length);
     refreshNow();
     // Any change that reloads habits may change which reminders are needed.
-    requestReminderSync(db);
+    requestSync(db);
   }, [db, refreshNow]);
 
   useFocusEffect(
@@ -45,6 +46,9 @@ export function useHabitsWithStats() {
       reload();
     }, [reload]),
   );
+
+  // A tick on a home screen widget.
+  useEffect(() => onDataChanged(reload), [reload]);
 
   const items = loaded?.map((l) => withStats(l, now, weekStartsOn)) ?? null;
   return { items, archivedCount, now, weekStartsOn, reload };
@@ -62,7 +66,7 @@ export function useArchivedHabits() {
     setLoaded(await Promise.all(habits.map(async (habit) => ({ habit, events: await listEvents(db, habit.id) }))));
     refreshNow();
     // Any change that reloads habits may change which reminders are needed.
-    requestReminderSync(db);
+    requestSync(db);
   }, [db, refreshNow]);
 
   useFocusEffect(
@@ -86,7 +90,7 @@ export function useHabitWithStats(id: string) {
     const habit = await getHabit(db, id);
     setLoaded(habit ? { habit, events: await listEvents(db, id) } : null);
     refreshNow();
-    requestReminderSync(db);
+    requestSync(db);
   }, [db, id, refreshNow]);
 
   useFocusEffect(
@@ -94,6 +98,9 @@ export function useHabitWithStats(id: string) {
       reload();
     }, [reload]),
   );
+
+  // A tick on a home screen widget.
+  useEffect(() => onDataChanged(reload), [reload]);
 
   const item = loaded === undefined ? undefined : loaded === null ? null : withStats(loaded, now, weekStartsOn);
   return { item, now, weekStartsOn, reload };

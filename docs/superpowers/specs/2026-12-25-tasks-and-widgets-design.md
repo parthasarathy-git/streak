@@ -52,4 +52,4 @@ Own plan, after tasks have been tested on a phone.
 
 - **`react-native-android-widget` (leading).** Draws with custom fonts and SVG, so the dotted type and the cookie carry over, and runs JavaScript on a tap, so a tick can be saved to the database.
 - **`expo-widgets`.** Expo's own. On Android in SDK 58 it documents no custom fonts, no choosing a habit per widget and no timelines, and widget code can't reach the database while the app is closed.
-- To confirm at the start of Part 2: that the library builds with this app's React Native version.
+- Chosen: `react-native-android-widget`. Confirmed on 2026-12-26 that 0.26.1 builds with React Native 0.88.2.

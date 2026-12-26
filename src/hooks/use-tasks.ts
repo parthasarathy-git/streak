@@ -1,10 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useNow } from '@/hooks/use-now';
+import { onDataChanged } from '@/lib/data-changes';
 import { listTasks, type Task } from '@/lib/db';
-import { requestReminderSync } from '@/lib/notifications';
+import { requestSync } from '@/lib/sync';
 import { groupTasks } from '@/lib/tasks';
 
 /**
@@ -20,7 +21,7 @@ export function useTasks() {
     setTasks(await listTasks(db));
     refreshNow();
     // Any change to tasks may change which reminders are needed.
-    requestReminderSync(db);
+    requestSync(db);
   }, [db, refreshNow]);
 
   useFocusEffect(
@@ -28,6 +29,9 @@ export function useTasks() {
       reload();
     }, [reload]),
   );
+
+  // A tick on a home screen widget.
+  useEffect(() => onDataChanged(reload), [reload]);
 
   return { groups: tasks && groupTasks(tasks, now.localDate), now, reload };
 }

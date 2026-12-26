@@ -13,7 +13,7 @@ import { ReminderRow } from '@/components/reminder-row';
 import { StylePicker, ThemePicker } from '@/components/style-picker';
 import { appVersionLabel, ISSUES_URL, REPO_URL } from '@/lib/app-info';
 import { getSettings, updateSettings, type Settings } from '@/lib/db';
-import { requestReminderSync } from '@/lib/notifications';
+import { requestSync } from '@/lib/sync';
 import { checkNow, installUpdate, useUpdateState } from '@/lib/update-store';
 import { isDynamicColorAvailable, M3Host, M3Text, useAppearance, usePalette } from '@/theme/m3';
 
@@ -45,7 +45,7 @@ export default function SettingsScreen() {
   const change = async (patch: Partial<Settings>) => {
     await updateSettings(db, patch);
     setSettings(await getSettings(db));
-    requestReminderSync(db);
+    requestSync(db);
   };
 
   return (

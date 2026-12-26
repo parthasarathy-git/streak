@@ -6,3 +6,4 @@ export { archiveHabit, createHabit, deleteHabit, getHabit, listArchivedHabits, l
 export { completeTask, createTask, deleteTask, getTask, listTasks, reopenTask, updateTask } from './tasks';
 export { finishWelcome, needsWelcome } from './welcome';
 export { deleteEvent, listEvents, logCheckIn, logSlip, removeCheckIns, restoreEvents } from './events';
+export { clearWidgetHabitId, getWidgetHabitId, setWidgetHabitId } from './widgets';
