@@ -10,9 +10,19 @@ A habit tracker for Android that keeps your chain unbroken. Build the habits you
 
 ## Screenshots
 
+**Dot matrix**
+
+| Today | Today, light | Habit detail | Quit habit, light | Welcome |
+|---|---|---|---|---|
+| ![Today in Dot matrix, dark](docs/screenshots/dots-today.png) | ![Today in Dot matrix, light](docs/screenshots/dots-today-light.png) | ![Habit detail in Dot matrix](docs/screenshots/dots-detail.png) | ![Quit habit in Dot matrix, light](docs/screenshots/dots-quit.png) | ![Welcome in Dot matrix](docs/screenshots/dots-welcome.png) |
+
+**Material**
+
 | Today | Habit detail | New habit | Quit habit | Archived |
 |---|---|---|---|---|
 | ![Today](docs/screenshots/today.png) | ![Habit detail](docs/screenshots/detail.png) | ![New habit](docs/screenshots/new-habit.png) | ![Quit habit](docs/screenshots/quit.png) | ![Archived](docs/screenshots/archived.png) |
+
+<sub>The Dot matrix pictures were rendered in a browser from the app's own screens, so a phone may differ slightly.</sub>
 
 ## Features
 
